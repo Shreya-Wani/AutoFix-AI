@@ -23,7 +23,7 @@ The server-side command uses a synthetic annotated cart image and a deliberately
 
 Observed on Windows with Codex CLI 0.180.0-alpha.5.1 and model gpt-6.3-astra (CLI default). One run took 5.394 seconds and changed the sample result from 500 to 1500. Per-run cost was unavailable. This is a probe duration, not an estimate for a complete repair.
 
-Live reporting, queueing, general repair, publishing and undo are future phases. See the [AI log](docs/AI_LOG.md).
+Repair processing, live progress, publishing and undo are future phases. See the [AI log](docs/AI_LOG.md).
 
 ## Phase 3 shopping cart baseline
 
@@ -33,6 +33,18 @@ The catalog is local to client/shop so the same inputs can be replayed without d
 
 To exercise the threshold, keep only the keyboard and speaker. Their ₹2,100 subtotal qualifies for free shipping. SAVE10 reduces the merchandise to ₹1,890, so shipping brings the final amount to ₹1,990.
 
-Run npm run test:e2e to rebuild and test the production client with Playwright on port 5188. It uses Edge at the standard Windows location or Playwright Chromium (install with npx playwright install chromium if needed). The tests use isolated browser contexts. To save visual previews in test-results on Windows, set $env:CART_PREVIEW="1" in PowerShell before running.
+Run npm run test:e2e to rebuild and test the production client with Playwright on port 5188. It uses Edge at the standard Windows location or Playwright Chromium (install with npx playwright install chromium if needed). The tests use isolated browser contexts and require local MongoDB on port 27017. Playwright starts a separate API on port 4199 using autofix_phase4_test. The report test removes its own uniquely named fixture. To save visual previews in test-results on Windows, set $env:CART_PREVIEW="1" in PowerShell before running.
 
 Keep tests outside client/shop. This baseline intentionally contains no planted defects.
+
+## Phase 4 reporting
+
+On Cart or Shop choose **Report a bug**. Draw a freehand mark or rectangle. Undo removes one stroke and Clear removes all. For a tall page choose Enlarge screenshot, use Scroll to move around on touch screens, then resume drawing. Add a description (1–1000 characters) and review the screenshot for private content before submitting. The app captures the rendered storefront, excluding the reporting controls and dialogs. It does not capture browser chrome or other apps.
+
+The history icon opens the latest 30 reports. Expand one to read the saved description, timestamp, ID and annotated image. Reports remain Waiting until a worker is implemented. A failed submission keeps the draft open. If a request times out, check history before retrying because the server may already have saved it.
+
+- POST /api/reports accepts multipart page, description and screenshot fields with X-AutoFix set to report. The client requires a mark. The API validates the image and fields but cannot determine whether the mark is meaningful.
+- GET /api/reports returns recent metadata. GET /api/reports/:id/screenshot returns the PNG.
+- The API decodes and re-encodes PNGs (5 MiB limit, up to 4096 pixels per side and 6 million pixels). MongoDB stores the flattened annotated image as binary alongside the note in bugreports. The server assigns the ID, timestamps and status. Reports do not trigger Codex.
+
+This is an unauthenticated loopback demo. Reports are shared by users of the local instance and retained in MongoDB. Keep it local and use test data only.
