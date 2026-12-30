@@ -10,11 +10,15 @@
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w client",
-    "test": "node --test server/*.test.js",
-    "probe": "node server/probe.js"
+    "test": "node --test server/*.test.js && vitest run tests/cart.test.js",
+    "probe": "node server/probe.js",
+    "test:e2e": "playwright test",
+    "pretest:e2e": "npm run build"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^10.1.0",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "vitest": "^5.1.2"
   }
 }

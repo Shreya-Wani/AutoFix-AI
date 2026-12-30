@@ -5,3 +5,5 @@ runtime/
 dist/
 coverage/
 *.log
+test-results/
+playwright-report/
