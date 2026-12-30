@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Bug, History, X, CheckCircle2 } from "lucide-react";
 
 import Editor from "./Editor";
@@ -10,7 +10,20 @@ export default function Reporter({ page }) {
   const [busy, lock] = useState(false);
   const [image, setImage] = useState(null);
   const [result, saved] = useState(null);
-  const [reports, list] = useState([]);
+  const [reports, list] = useState(null);
+  const [connection, connect] = useState("Connecting");
+  useEffect(() => {
+    const stream = new EventSource("/api/events");
+    stream.onmessage = (e) => {
+      list(JSON.parse(e.data));
+      connect("Live");
+    };
+    stream.onerror = () => connect("Reconnecting");
+    return () => stream.close();
+  }, []);
+  const active = reports?.filter((r) => r.status !== "Not Fixed").length;
+  const current =
+    reports?.find((r) => r.reportId === result?.reportId) ?? result;
   const [error, warn] = useState("");
   function open(title) {
     warn("");
@@ -50,19 +63,8 @@ export default function Reporter({ page }) {
       lock(false);
     }
   }
-  async function history() {
+  function history() {
     open("Recent reports");
-    list(null);
-    try {
-      const response = await fetch("/api/reports", {
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw Error();
-      list(await response.json());
-    } catch {
-      warn("Cannot load reports. Check the local server and MongoDB.");
-      list([]);
-    }
   }
   return (
     <div className="report-ui">
@@ -78,6 +80,7 @@ export default function Reporter({ page }) {
         onClick={history}
       >
         <History size={19} />
+        {active > 0 && <b>{active}</b>}
       </button>
       <dialog
         ref={modal}
@@ -119,12 +122,16 @@ export default function Reporter({ page }) {
           <div className="success">
             <CheckCircle2 />
             <p>{result.reportId}</p>
-            <p>Waiting · Saved for review. No repair has run.</p>
+            <Progress report={current} />
+            <small>{connection}</small>
             <button onClick={history}>View recent reports</button>
           </div>
         )}
         {view === "Recent reports" && (
           <>
+            <div className="live" role="status">
+              {connection} · {active || 0} active
+            </div>
             {!reports ? (
               <p>Loading…</p>
             ) : !reports.length && !error ? (
@@ -133,10 +140,11 @@ export default function Reporter({ page }) {
               reports.map((r) => (
                 <details key={r.reportId}>
                   <summary>
-                    {r.page} · {r.status} ·{" "}
+                    {r.page} · {r.status} {r.position ? "#" + r.position : ""} ·{" "}
                     {new Date(r.createdAt).toLocaleString()}
                     <span>{r.description}</span>
                   </summary>
+                  <Progress report={r} />
                   <p>{r.reportId}</p>
                   <img
                     loading="lazy"
@@ -149,6 +157,25 @@ export default function Reporter({ page }) {
           </>
         )}
       </dialog>
+    </div>
+  );
+}
+
+function Progress({ report }) {
+  return (
+    <div className="progress" aria-live="polite">
+      <strong>
+        {report.status}
+        {report.position ? " · Queue position " + report.position : ""}
+      </strong>
+      <p>{report.message}</p>
+      <ol>
+        {report.events?.map((event, i) => (
+          <li key={i} title={event.message}>
+            {event.status}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

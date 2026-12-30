@@ -42,7 +42,11 @@ test("annotate, undo, retry and read back a real MongoDB report", async ({
     await button(page, "Submit report").click();
     await expect(page.getByText("Report saved", { exact: true })).toBeVisible();
     const saved = await reports.findOne({ description: note });
-    expect(saved.status).toBe("Waiting");
+    expect(saved.events[0].status).toBe("Waiting");
+    await expect(
+      page.getByText("Not Fixed", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText(/Screenshot checked/)).toBeVisible();
     expect(saved.page).toBe("Cart");
     expect(saved._id).toMatch(/^BUG-/);
     const image = await page.request.get(
@@ -125,4 +129,74 @@ test("reject invalid reports and ignore client-supplied status", async ({
   expect((await request.get("/api/reports/missing/screenshot")).status()).toBe(
     404,
   );
+});
+test("two nearby reports stream their transitions and survive reload", async ({
+  page,
+  request,
+}) => {
+  const db = await mongoose
+    .createConnection("mongodb://127.0.0.1:27017/autofix_phase4_test")
+    .asPromise();
+  const notes = [randomUUID(), randomUUID()];
+  try {
+    await page.goto("/");
+    await button(page, "Recent reports").click();
+    await expect(page.getByRole("status")).toContainText("Live");
+    const png = await sharp({
+      create: { width: 60, height: 60, channels: 3, background: "white" },
+    })
+      .png()
+      .toBuffer();
+    const send = async (description) => {
+      const response = await request.post("/api/reports", {
+        headers: { "X-AutoFix": "report" },
+        multipart: {
+          description,
+          page: "Shop",
+          screenshot: {
+            name: "report.png",
+            mimeType: "image/png",
+            buffer: png,
+          },
+        },
+      });
+      expect(response.status()).toBe(201);
+      return (await response.json()).reportId;
+    };
+    const ids = await Promise.all(notes.map(send));
+    expect(new Set(ids).size).toBe(2);
+    for (const description of notes)
+      await expect(
+        page.locator("summary").filter({ hasText: description }),
+      ).toContainText("Not Fixed");
+    const rows = await db
+      .collection("bugreports")
+      .find({ _id: { $in: ids } })
+      .sort({ sequence: 1 })
+      .toArray();
+    for (const row of rows)
+      expect(row.events.map((e) => e.status)).toEqual([
+        "Waiting",
+        "Working",
+        "Not Fixed",
+      ]);
+    expect(rows[0].completedAt.getTime()).toBeLessThanOrEqual(
+      rows[1].events[1].at.getTime(),
+    );
+    const metadata = await (await request.get("/api/reports")).json();
+    expect(metadata.every((r) => !("owner" in r || "screenshot" in r))).toBe(
+      true,
+    );
+    await page.reload();
+    await button(page, "Recent reports").click();
+    for (const description of notes)
+      await expect(
+        page.locator("summary").filter({ hasText: description }),
+      ).toContainText("Not Fixed");
+  } finally {
+    await db
+      .collection("bugreports")
+      .deleteMany({ description: { $in: notes } });
+    await db.close();
+  }
 });

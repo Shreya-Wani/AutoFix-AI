@@ -1,22 +1,10 @@
 import { Router } from "express";
-import mongoose from "mongoose";
+
 import multer from "multer";
 import sharp from "sharp";
 import { z } from "zod";
-import { randomUUID } from "node:crypto";
-
-const schema = new mongoose.Schema(
-  {
-    _id: { type: String, default: () => "BUG-" + randomUUID() },
-    description: { type: String, required: true, maxLength: 1000 },
-    page: { type: String, enum: ["Cart", "Shop"], required: true },
-    status: { type: String, default: "Waiting" },
-    screenshot: { type: Buffer, required: true, select: false },
-  },
-  { timestamps: true },
-);
-schema.index({ createdAt: -1 });
-const Report = mongoose.model("BugReport", schema);
+import { Report, enqueue, snapshot } from "./queue.js";
+import { publish } from "./events.js";
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2, fieldSize: 4096 },
@@ -30,6 +18,15 @@ router.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+// Order complete uploads before decoding: large PNGs must not be overtaken.
+let admission = Promise.resolve();
+function inOrder(handler) {
+  return (req, res) => {
+    const pending = admission.then(() => handler(req, res));
+    admission = pending.catch(() => {});
+    return pending;
+  };
+}
 router.post(
   "/",
   (req, res, next) => {
@@ -44,15 +41,13 @@ router.post(
       res.status(400).json({ error: "Invalid report upload." });
     });
   },
-  async (req, res) => {
+  inOrder(async (req, res) => {
     const input = fields.safeParse(req.body);
     if (!input.success || req.file?.mimetype !== "image/png")
-      return res
-        .status(400)
-        .json({
-          error:
-            "Include a PNG screenshot, page and a description of 1–1000 characters.",
-        });
+      return res.status(400).json({
+        error:
+          "Include a PNG screenshot, page and a description of 1–1000 characters.",
+      });
     let screenshot;
     try {
       const image = sharp(req.file.buffer, {
@@ -75,21 +70,13 @@ router.post(
     }
     if (screenshot.length > 5242880)
       return res.status(413).json({ error: "Screenshot exceeds 5 MB." });
-    const report = await Report.create({ ...input.data, screenshot });
+    const report = await enqueue({ ...input.data, screenshot });
+    publish();
     res.status(201).json({ reportId: report.id, status: report.status });
-  },
+  }),
 );
 router.get("/", async (req, res) => {
-  const reports = await Report.find().sort({ createdAt: -1 }).limit(30);
-  res.json(
-    reports.map(({ id, description, page, status, createdAt }) => ({
-      reportId: id,
-      description,
-      page,
-      status,
-      createdAt,
-    })),
-  );
+  res.json(await snapshot());
 });
 router.get("/:id/screenshot", async (req, res) => {
   const report = await Report.findById(req.params.id).select("+screenshot");

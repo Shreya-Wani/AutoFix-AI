@@ -180,3 +180,27 @@
   font-size: 13px;
   color: var(--blue);
 }
+.live,
+.progress {
+  background: #f2f4fc;
+  color: #3730a3;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.progress ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  color: #475569;
+  font-size: 12px;
+}
+.progress li + li::before {
+  content: "→ ";
+  color: #6761ca;
+}
+.report-box details .progress ol {
+  justify-content: start;
+}
