@@ -1,0 +1,128 @@
+const { test, expect } = require("@playwright/test");
+const mongoose = require("mongoose");
+const sharp = require("sharp");
+const { randomUUID } = require("node:crypto");
+const note = "Quantity does not update the subtotal " + randomUUID();
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+async function mark(page) {
+  const box = await page.locator("canvas").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.55);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.72, {
+    steps: 8,
+  });
+  await page.mouse.up();
+}
+test("annotate, undo, retry and read back a real MongoDB report", async ({
+  page,
+}) => {
+  const db = await mongoose
+    .createConnection("mongodb://127.0.0.1:27017/autofix_phase4_test")
+    .asPromise();
+  const reports = db.collection("bugreports");
+  try {
+    await page.goto("/");
+    await button(page, "Report a bug").click();
+    await expect(page.locator("canvas")).toBeVisible();
+    await expect(button(page, "Submit report")).toBeDisabled();
+    await mark(page);
+    await expect(button(page, "Undo")).toBeEnabled();
+    await button(page, "Undo").click();
+    await expect(button(page, "Clear")).toBeDisabled();
+    await button(page, "Rectangle").click();
+    await mark(page);
+    await button(page, "Clear").click();
+    await mark(page);
+    await page.getByRole("textbox", { name: /What went wrong/ }).fill(note);
+    if (process.env.CART_PREVIEW)
+      await page.screenshot({ path: "test-results/report.png" });
+    await page.route("**/api/reports", (r) => r.abort(), { times: 1 });
+    await button(page, "Submit report").click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await button(page, "Submit report").click();
+    await expect(page.getByText("Report saved", { exact: true })).toBeVisible();
+    const saved = await reports.findOne({ description: note });
+    expect(saved.status).toBe("Waiting");
+    expect(saved.page).toBe("Cart");
+    expect(saved._id).toMatch(/^BUG-/);
+    const image = await page.request.get(
+      "/api/reports/" + saved._id + "/screenshot",
+    );
+    expect(
+      (await image.body()).equals(Buffer.from(saved.screenshot.buffer)),
+    ).toBe(true);
+    const { data, info } = await sharp(await image.body())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(info.width).toBeGreaterThan(1000);
+    let marks = 0,
+      ink = 0;
+    for (let i = 0; i < data.length; i += 3) {
+      if (data[i] === 225 && data[i + 1] === 29 && data[i + 2] === 72) marks++;
+      if (data[i] < 60 && data[i + 1] < 60 && data[i + 2] < 90) ink++;
+    }
+    expect(marks).toBeGreaterThan(500);
+    expect(ink).toBeGreaterThan(500);
+    await page.reload();
+    await button(page, "Recent reports").click();
+    await page.getByText(note).click();
+    await expect(
+      page.getByAltText("Saved annotated screenshot").first(),
+    ).toBeVisible();
+  } finally {
+    await reports.deleteMany({ description: note });
+    await db.close();
+  }
+});
+test("mobile capture, freehand and cancel preserve the cart", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await button(page, "Report a bug").click();
+  await expect(page.locator("canvas")).toBeVisible();
+  await mark(page);
+  await expect(button(page, "Undo")).toBeEnabled();
+  if (process.env.CART_PREVIEW)
+    await page.screenshot({ path: "test-results/report-mobile.png" });
+  await button(page, "Enlarge screenshot").click();
+  await button(page, "Scroll").click();
+  await expect(page.locator("canvas")).toHaveCSS("touch-action", "pan-y");
+  await button(page, "Resume drawing").click();
+  await button(page, "Fit screenshot").click();
+  await button(page, "Cancel").click();
+  await expect(page.getByTestId("total")).toHaveText("₹3,200");
+});
+test("reject invalid reports and ignore client-supplied status", async ({
+  request,
+}) => {
+  const png = await sharp({
+    create: { width: 20, height: 20, channels: 3, background: "white" },
+  })
+    .png()
+    .toBuffer();
+  const send = (fields, buffer = png) =>
+    request.post("/api/reports", {
+      headers: { "X-AutoFix": "report" },
+      multipart: {
+        page: "Shop",
+        description: note,
+        ...fields,
+        screenshot: { name: "image.png", mimeType: "image/png", buffer },
+      },
+    });
+  for (const invalid of [
+    { description: "  " },
+    { description: "a".repeat(1001) },
+    { status: "Fixed" },
+    { page: "unknown" },
+  ])
+    expect((await send(invalid)).status()).toBe(400);
+  expect((await send({}, Buffer.from("not a png"))).status()).toBe(400);
+  expect((await send({}, Buffer.alloc(5242881))).status()).toBe(413);
+  expect((await request.post("/api/reports")).status()).toBe(403);
+  expect((await request.get("/api/reports/missing/screenshot")).status()).toBe(
+    404,
+  );
+});

@@ -1,0 +1,182 @@
+.report-ui,
+.report-heading,
+.tools,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-ui {
+  margin-left: 10px;
+  font-size: 14px;
+}
+.report-ui .trigger,
+.recent,
+.tools button,
+.actions button,
+.report-heading button {
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+.report-ui .trigger,
+.solid {
+  color: white;
+  background: var(--blue);
+}
+.report-ui .trigger:hover,
+.solid:hover {
+  color: white;
+  background: #3632b8;
+}
+.recent,
+.tools button {
+  background: #f2f3f9;
+}
+.report-box {
+  width: min(790px, 96vw);
+  max-width: 96vw;
+  max-height: 95dvh;
+  text-align: left;
+  padding: 22px;
+  color: #191e33;
+  overflow-wrap: anywhere;
+}
+.report-heading,
+.report-box label {
+  justify-content: space-between;
+}
+.report-box label {
+  border: 0;
+  padding: 12px 0 6px;
+  font-weight: 750;
+  color: inherit;
+}
+.report-box textarea {
+  border: 1px solid #c7ccdc;
+  border-radius: 10px;
+  width: 100%;
+  padding: 10px;
+  resize: vertical;
+}
+.tools {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.tools button[aria-pressed="true"] {
+  background: #e5e4ff;
+  color: #3730bc;
+}
+.tools svg {
+  width: 16px;
+  height: 16px;
+}
+.board {
+  background: #eaedf5;
+  border: 1px solid #d9ddea;
+  overflow: auto;
+  max-height: 44dvh;
+  border-radius: 10px;
+}
+.board canvas {
+  touch-action: none;
+  cursor: crosshair;
+  max-width: 100%;
+  max-height: 43dvh;
+  margin: auto;
+  display: block;
+}
+.instructions,
+.report-box label span {
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.actions {
+  justify-content: end;
+  margin-top: 12px;
+}
+.report-box details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.report-box summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.report-box summary span {
+  display: block;
+  color: #191e33;
+  white-space: pre-wrap;
+  margin-top: 6px;
+}
+.report-box img {
+  width: 100%;
+  margin-top: 12px;
+}
+.success {
+  padding: 16px;
+  text-align: center;
+}
+.success svg {
+  color: #16765a;
+  margin: 0 auto 10px;
+}
+.success button {
+  color: var(--blue);
+  margin-top: 14px;
+}
+@media (max-width: 740px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 0;
+    row-gap: 8px;
+  }
+  .report-ui {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    justify-content: end;
+  }
+  .report-ui .trigger,
+  .recent {
+    padding: 8px 12px;
+  }
+  .report-box {
+    padding: 12px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools button {
+    padding: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .tools svg {
+    width: 14px;
+  }
+}
+.report-box button {
+  margin-top: 0;
+}
+.bar nav {
+  margin-left: auto;
+}
+@media (max-width: 740px) {
+  .bar nav {
+    margin-left: 0;
+  }
+}
+.enlarged canvas {
+  width: 100%;
+  max-height: none;
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: var(--blue);
+}

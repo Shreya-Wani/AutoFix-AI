@@ -33,7 +33,7 @@ function load() {
     return initial;
   }
 }
-export default function Store() {
+export default function Store({ Reporter }) {
   const [cart, set] = useState(load);
   const [page, show] = useState("Cart");
   const [code, type] = useState("");
@@ -86,6 +86,7 @@ export default function Store() {
               </button>
             ))}
           </nav>
+          <Reporter page={page} />
         </div>
       </header>
       <main className="wrap">
