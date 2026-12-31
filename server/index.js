@@ -2,8 +2,14 @@ import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
 import reports from "./reports.js";
-import { initialize, startWorker } from "./queue.js";
-import { subscribe, publish } from "./events.js";
+import {
+  initialize,
+  startWorker,
+  recoverReleases,
+  mountUndo,
+} from "./queue.js";
+import { releases } from "./release/service.js";
+import { setVersionProvider, subscribe, publish } from "./events.js";
 const app = express();
 app.use("/api/reports", reports);
 app.get("/api/events", subscribe);
@@ -22,13 +28,24 @@ try {
     { serverSelectionTimeoutMS: 4000 },
   );
   await initialize();
+  const release = releases();
+
+  await recoverReleases(release);
+  await release.init(app);
+  setVersionProvider(() => release.version);
+  mountUndo(app, release, publish);
+  if (process.argv.includes("--store"))
+    app.listen(5173, "127.0.0.1", () =>
+      console.log("Shop http://127.0.0.1:5173"),
+    );
   app.listen(port, "127.0.0.1", () => {
-    startWorker(publish);
+    startWorker(publish, release);
     console.log("API http://127.0.0.1:" + port);
   });
-} catch {
+} catch (error) {
+  console.error(error.message);
   console.error(
-    "MongoDB connection failed. Check server/.env and MongoDB service.",
+    "Startup failed. Check MongoDB, build dependencies and any interrupted release.",
   );
   await mongoose.disconnect();
   process.exitCode = 1;

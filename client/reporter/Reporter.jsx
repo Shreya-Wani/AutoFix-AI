@@ -10,18 +10,59 @@ export default function Reporter({ page }) {
   const [busy, lock] = useState(false);
   const [image, setImage] = useState(null);
   const [result, saved] = useState(null);
+  const [notice, notify] = useState(false);
   const [reports, list] = useState(null);
   const [connection, connect] = useState("Connecting");
   useEffect(() => {
     const stream = new EventSource("/api/events");
+    const version = document.querySelector(
+      'meta[name="autofix-build"]',
+    )?.content;
+    stream.addEventListener("release", (event) => {
+      if (version && event.data !== version) {
+        sessionStorage.setItem("autofix.openHistory", "1");
+        location.reload();
+      }
+    });
     stream.onmessage = (e) => {
       list(JSON.parse(e.data));
+      if (sessionStorage.getItem("autofix.openHistory")) {
+        sessionStorage.removeItem("autofix.openHistory");
+        notify(true);
+      }
       connect("Live");
     };
     stream.onerror = () => connect("Reconnecting");
     return () => stream.close();
   }, []);
-  const active = reports?.filter((r) => r.status !== "Not Fixed").length;
+  const active = reports?.filter((r) =>
+    ["Waiting", "Working"].includes(r.status),
+  ).length;
+  const lastRelease = reports?.find((r) => r.commit);
+  const latest = lastRelease?.status === "Fixed" ? lastRelease : null;
+  async function undo() {
+    if (
+      !latest ||
+      !window.confirm(
+        "Undo the last verified fix? This restores the previous cart, including its original defect.",
+      )
+    )
+      return;
+    if (!modal.current.open) history();
+    lock(true);
+    warn("");
+    try {
+      const response = await fetch("/api/fixes/undo", {
+        method: "POST",
+        headers: { "X-AutoFix": "undo", "X-Fix-Commit": latest.commit },
+      });
+      if (!response.ok) warn((await response.json()).error);
+    } catch {
+      warn("Unable to confirm undo. Check report history.");
+    } finally {
+      lock(false);
+    }
+  }
   const current =
     reports?.find((r) => r.reportId === result?.reportId) ?? result;
   const [error, warn] = useState("");
@@ -64,6 +105,7 @@ export default function Reporter({ page }) {
     }
   }
   function history() {
+    notify(false);
     open("Recent reports");
   }
   return (
@@ -82,6 +124,23 @@ export default function Reporter({ page }) {
         <History size={19} />
         {active > 0 && <b>{active}</b>}
       </button>
+      {notice && lastRelease && !view && (
+        <div role="status" className="release-notice">
+          <span>{latest ? "Verified fix published" : "Last fix reverted"}</span>
+          <button onClick={history}>Details</button>
+          {latest && (
+            <button disabled={busy || active > 0} onClick={undo}>
+              Undo Last Fix
+            </button>
+          )}
+          <button
+            aria-label="Dismiss release notice"
+            onClick={() => notify(false)}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <dialog
         ref={modal}
         className="report-box"
@@ -131,6 +190,15 @@ export default function Reporter({ page }) {
           <>
             <div className="live" role="status">
               {connection} · {active || 0} active
+              {latest && (
+                <button
+                  className="undo-fix"
+                  onClick={undo}
+                  disabled={busy || active > 0}
+                >
+                  Undo Last Fix
+                </button>
+              )}
             </div>
             {!reports ? (
               <p>Loading…</p>
@@ -138,7 +206,7 @@ export default function Reporter({ page }) {
               <p>No reports yet.</p>
             ) : (
               reports.map((r) => (
-                <details key={r.reportId}>
+                <details key={r.reportId} open={!!r.commit && r === reports[0]}>
                   <summary>
                     {r.page} · {r.status} {r.position ? "#" + r.position : ""} ·{" "}
                     {new Date(r.createdAt).toLocaleString()}
@@ -164,7 +232,7 @@ export default function Reporter({ page }) {
 function Progress({ report }) {
   const agent = report.agent?.decision ? report.agent : null;
   const labels = {
-    PROPOSE_FIX: "Candidate patch",
+    PROPOSE_FIX: report.commit ? "Verified patch" : "Candidate patch",
     NEEDS_CLARIFICATION: "More detail needed",
     NO_DEFECT_FOUND: "No defect identified",
     FAILED: "Agent failed",
@@ -193,6 +261,22 @@ function Progress({ report }) {
         </div>
       )}
       <p>{report.message}</p>
+      {report.commit && (
+        <p>
+          Fix <code>{report.commit.slice(0, 8)}</code>
+          {report.revertCommit && (
+            <>
+              {" "}
+              · Reverted by <code>{report.revertCommit.slice(0, 8)}</code>
+            </>
+          )}
+        </p>
+      )}
+      {report.verification && (
+        <p>
+          Pricing tests, build and browser checks passed before publication.
+        </p>
+      )}
       <ol>
         {report.events
           ?.filter((e, i, a) => e.status !== a[i - 1]?.status)

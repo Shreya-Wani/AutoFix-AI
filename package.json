@@ -6,16 +6,17 @@
     "server"
   ],
   "scripts": {
-    "dev": "concurrently -k npm:dev:server npm:dev:client",
+    "dev": "npm run dev -w server",
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w client",
-    "test": "node --test server/*.test.js && vitest run tests/cart.test.js",
+    "test": "node --test server/*.test.js && vitest run --dir tests cart.test.js",
     "probe": "node server/probe.js",
     "test:e2e": "playwright test",
     "pretest:e2e": "npm run build",
     "test:queue": "node --test tests/queue.integration.mjs",
-    "test:repair:live": "node --test tests/repair.live.mjs"
+    "test:repair:live": "node --test tests/repair.live.mjs",
+    "test:release": "node --test tests/release.integration.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

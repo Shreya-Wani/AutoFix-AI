@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
+import { failureMessage } from "./release/service.js";
 import sharp from "sharp";
 import { repair } from "./repair/pipeline.js";
 
@@ -11,10 +12,14 @@ const schema = new mongoose.Schema(
     screenshot: { type: Buffer, required: true, select: false },
     status: {
       type: String,
-      enum: ["Waiting", "Working", "Not Fixed"],
+      enum: ["Waiting", "Working", "Not Fixed", "Fixed", "Reverted"],
       default: "Waiting",
     },
     sequence: Number,
+    commit: String,
+    revertCommit: String,
+    verification: mongoose.Schema.Types.Mixed,
+    pending: { type: mongoose.Schema.Types.Mixed, select: false },
     agent: {
       decision: String,
       model: String,
@@ -85,7 +90,7 @@ export function enqueue(data) {
 export async function snapshot() {
   const rows = await Report.find()
     .sort({ sequence: -1 })
-    .select("-owner -leaseUntil -screenshot -patch")
+    .select("-owner -leaseUntil -screenshot -patch -pending")
     .lean();
   let position = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
@@ -93,7 +98,12 @@ export async function snapshot() {
     row.reportId = row._id;
     if (row.status === "Waiting") row.position = ++position;
   }
-  return rows.filter((row, i) => i < 30 || row.status !== "Not Fixed");
+  return rows.filter(
+    (row, i) =>
+      i < 30 ||
+      ["Waiting", "Working"].includes(row.status) ||
+      row.status === "Fixed",
+  );
 }
 export async function inspect(job, progress) {
   if (!job.description?.trim() || !job.screenshot?.length)
@@ -106,7 +116,7 @@ export async function inspect(job, progress) {
   return repair(job, progress);
 }
 const leaseMs = 15000;
-export async function runOne(publish, processJob = inspect) {
+export async function runOne(publish, processJob = inspect, release) {
   const expired = { status: "Working", leaseUntil: { $lte: new Date() } };
   const abandoned = await Report.findOne(expired).select("attempts owner");
   if (abandoned) {
@@ -119,7 +129,7 @@ export async function runOne(publish, processJob = inspect) {
       { ...expired, _id: abandoned.id, owner: abandoned.owner },
       {
         $set: { status, message, ...(!retry && { completedAt: new Date() }) },
-        $unset: { owner: 1, leaseUntil: 1 },
+        $unset: { owner: 1, leaseUntil: 1, pending: 1 },
         $push: { events: event(status, message) },
       },
     );
@@ -159,7 +169,7 @@ export async function runOne(publish, processJob = inspect) {
   );
   try {
     await publish();
-    let reason, agent, patch;
+    let reason, agent, patch, commit, verification;
     try {
       const progress = async (message) => {
         const update = await Report.updateOne(claim, {
@@ -172,19 +182,41 @@ export async function runOne(publish, processJob = inspect) {
       const result = await processJob(job, progress);
       if (typeof result === "string") reason = result;
       else ({ message: reason, agent, patch } = result);
+      if (release && patch) {
+        try {
+          const saved = await release.apply(
+            job,
+            result,
+            progress,
+            async (pending) => {
+              const write = await Report.updateOne(claim, {
+                $set: { pending, patch, agent },
+              });
+              if (!write.matchedCount) throw Error("Claim expired");
+            },
+          );
+          ({ commit, verification } = saved);
+          reason = "Verified in the browser and published.";
+        } catch (error) {
+          reason = failureMessage(error);
+        }
+      }
     } catch {
       reason = "Evidence check failed. No repair verified.";
     }
+    const status = commit ? "Fixed" : "Not Fixed";
     const finished = await Report.updateOne(claim, {
       $set: {
-        status: "Not Fixed",
+        status,
+        commit,
+        verification,
         message: reason,
         agent,
         patch,
         completedAt: new Date(),
       },
-      $unset: { owner: 1, leaseUntil: 1 },
-      $push: { events: event("Not Fixed", reason) },
+      $unset: { owner: 1, leaseUntil: 1, pending: 1 },
+      $push: { events: event(status, reason) },
     });
     if (finished.modifiedCount) await publish();
     return true;
@@ -192,15 +224,96 @@ export async function runOne(publish, processJob = inspect) {
     clearInterval(heartbeat);
   }
 }
-export function startWorker(publish) {
+export function startWorker(publish, release) {
   async function poll() {
     let more = false;
     try {
-      more = await runOne(publish);
+      if (!release.locked)
+        more = await release.exclusive(async () => {
+          if (await Report.exists({ pending: { $exists: true } })) {
+            await recoverReleases(release);
+            await publish();
+          }
+          return runOne(publish, inspect, release);
+        });
     } catch (err) {
       console.error("Queue unavailable, retrying", err.name);
     }
     setTimeout(poll, more ? 0 : 1000).unref();
   }
   poll();
+}
+
+export async function recoverReleases(release) {
+  for (const report of await Report.find({ pending: { $exists: true } }).select(
+    "+pending",
+  )) {
+    const record = report.pending;
+    const hash = await release.reconcile(record);
+    if (!hash) {
+      await Report.updateOne({ _id: report.id }, { $unset: { pending: 1 } });
+      continue;
+    }
+    const status = record.undo ? "Reverted" : "Fixed";
+    const message =
+      "Recovered published " +
+      (record.undo ? "undo" : "repair") +
+      " after restart.";
+    await Report.updateOne(
+      { _id: report.id },
+      {
+        $set: {
+          status,
+          message,
+          completedAt: new Date(),
+          ...(record.undo
+            ? { revertCommit: hash }
+            : { commit: hash, verification: record.verification }),
+        },
+        $unset: { pending: 1, owner: 1, leaseUntil: 1 },
+        $push: { events: event(status, message) },
+      },
+    );
+  }
+}
+export function mountUndo(app, release, publish) {
+  app.post("/api/fixes/undo", async (req, res) => {
+    if (req.get("X-AutoFix") !== "undo") return res.sendStatus(403);
+    try {
+      const revertCommit = await release.exclusive(async () => {
+        if (await Report.exists({ status: { $in: ["Working", "Waiting"] } }))
+          throw Error("Busy");
+        const report = await Report.findOne({ status: "Fixed" }).sort({
+          sequence: -1,
+        });
+        if (!report || req.get("X-Fix-Commit") !== report.commit) return null;
+        const hash = await release.undo(report, async (pending) => {
+          await Report.updateOne({ _id: report.id }, { $set: { pending } });
+        });
+        const message = "Last fix reverted. The previous cart is active.";
+        await Report.updateOne(
+          { _id: report.id },
+          {
+            $set: { status: "Reverted", message, revertCommit: hash },
+            $unset: { pending: 1 },
+            $push: { events: event("Reverted", message) },
+          },
+        );
+        await publish();
+        return hash;
+      });
+      if (!revertCommit)
+        return res
+          .status(409)
+          .json({ error: "No matching latest fix. Refresh history." });
+      res.json({ revertCommit });
+    } catch (error) {
+      res.status(409).json({
+        error:
+          error.message === "Busy"
+            ? "Wait for the repair queue to finish."
+            : failureMessage(error),
+      });
+    }
+  });
 }

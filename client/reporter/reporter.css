@@ -215,3 +215,40 @@
   margin: 0;
   font-size: 12px;
 }
+.report-box .live {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.report-box .undo-fix {
+  background: #3730a3;
+  color: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.release-notice {
+  position: fixed;
+  z-index: 20;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  padding: 14px 18px;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px #1b215432;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  background: #161d36;
+  color: white;
+}
+.release-notice button {
+  color: #bbbaff;
+}
+.release-notice button:hover {
+  color: white;
+}

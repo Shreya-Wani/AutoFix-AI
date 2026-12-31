@@ -1,4 +1,8 @@
 import { snapshot } from "./queue.js";
+let currentVersion = () => null;
+export function setVersionProvider(getVersion) {
+  currentVersion = getVersion;
+}
 const clients = new Set();
 function send(res, data) {
   if (res.destroyed || res.writableEnded) return;
@@ -23,7 +27,12 @@ export function publish() {
   pending = pending
     .then(async () => {
       const frame = "data: " + JSON.stringify(await snapshot()) + "\n\n";
-      for (const res of clients) send(res, frame);
+      const version = currentVersion();
+      for (const res of clients)
+        send(
+          res,
+          frame + (version ? "event: release\ndata: " + version + "\n\n" : ""),
+        );
     })
     .catch(() => {
       for (const res of clients) res.end();
