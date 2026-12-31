@@ -2,7 +2,7 @@
 
 ## Links for the submission reply
 
-- [Demo MP4 · 3 minutes 18 seconds](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4) · [Video file on GitHub](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/demo/AutoFix-AI.mp4)
+- [Demo MP4 · 3 minutes 31 seconds](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4) · [Video file on GitHub](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/demo/AutoFix-AI.mp4)
 - [Repository and README](https://github.com/Shreya-Wani/AutoFix-AI) · [Full Git history](https://github.com/Shreya-Wani/AutoFix-AI/commits/main/)
 - [Decisions, limitations and remaining work](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/DECISIONS.md)
 - [AI log](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/AI_LOG.md) · [Sanitized project chat](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/CHAT.md)
@@ -12,9 +12,9 @@
 
 - [x] README includes setup, agent, observed model, timing, cost disclosure and a reproducible bug.
 - [x] Full Git history preserves three real repair commits. Both non-release outcomes have saved measurements.
-- [x] Production build passed. The test run passed 17 backend checks, 20 cart regressions, 13 browser tests, 2 usage tests, 1 queue recovery test, 1 release and undo test and 5 evidence checks.
+- [x] Production build passed. The test run passed 17 backend checks, 20 cart regressions, 14 browser tests, 2 usage tests, 1 queue recovery test, 1 release and undo test and 5 evidence checks.
 - [x] Edge played the finished 1600 × 1080 MP4 to completion. It includes AI voice-over and optional English captions. The quantity run is continuous. Three shorter clips label the omitted waiting time.
-- [x] The demo explains the architecture at 00:14, full quantity loop at 00:31, arithmetic and undo at 00:58, contrast at 01:14, ambiguity at 01:36, rejected shipping fix at 01:51, replay at 02:12, retry at 02:29 and design trade-offs at 02:56.
+- [x] Current UI replay at 00:00, full original quantity repair at 00:33, Undo at 01:02, contrast at 01:19, unclear report at 01:42, incomplete fix at 01:58, rounding diagnosis at 02:21, retry at 02:39 and design choices at 03:08.
 - [ ] Applicant reviews the final video and replies to the original internship contact with the links above before the assigned deadline.
 
 ## Interview and live walkthrough notes
