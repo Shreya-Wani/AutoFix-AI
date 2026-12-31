@@ -1,5 +1,12 @@
 import { useRef, useState, useEffect } from "react";
-import { Bug, History, X, CheckCircle2 } from "lucide-react";
+import {
+  Bug,
+  History,
+  X,
+  CheckCircle2,
+  Clock3,
+  LoaderCircle,
+} from "lucide-react";
 
 import Editor from "./Editor";
 import "./reporter.css";
@@ -76,11 +83,7 @@ export default function Reporter({ page }) {
       );
       if (
         submitted &&
-        rows.some(
-          (row) =>
-            row.reportId === submitted &&
-            !["Waiting", "Working"].includes(row.status),
-        )
+        rows.some((row) => row.reportId === submitted && !isActive(row))
       )
         submitted = null;
       const last = rows.find((row) => row.commit);
@@ -132,9 +135,7 @@ export default function Reporter({ page }) {
       } finally {
         clearTimeout(timeout);
         controller = null;
-        const active = rows.some((r) =>
-          ["Waiting", "Working"].includes(r.status),
-        );
+        const active = rows.some(isActive);
         schedule(
           retry || submitted || active || stream.readyState !== 1
             ? 2000
@@ -154,8 +155,7 @@ export default function Reporter({ page }) {
     stream.onmessage = (e) => {
       accept(JSON.parse(e.data));
       connect("Live");
-      if (rows.some((row) => ["Waiting", "Working"].includes(row.status)))
-        schedule(2000);
+      if (rows.some(isActive)) schedule(2000);
     };
     stream.onerror = () => connect("Reconnecting");
     window.addEventListener("focus", refreshNow);
@@ -173,9 +173,7 @@ export default function Reporter({ page }) {
       document.removeEventListener("visibilitychange", refreshNow);
     };
   }, []);
-  const active = reports?.filter((r) =>
-    ["Waiting", "Working"].includes(r.status),
-  ).length;
+  const active = reports?.filter(isActive).length;
   const lastRelease = reports?.find((r) => r.commit);
   const latest = lastRelease?.status === "Fixed" ? lastRelease : null;
   async function undo() {
@@ -250,8 +248,15 @@ export default function Reporter({ page }) {
   return (
     <div className="report-ui">
       <button disabled={busy} className="trigger" onClick={capture}>
-        <Bug size={17} />
-        Report a bug
+        {busy && !view ? (
+          <>
+            <Spinner /> Capturing…
+          </>
+        ) : (
+          <>
+            <Bug size={17} /> Report a bug
+          </>
+        )}
       </button>
       <button
         className="recent"
@@ -344,18 +349,27 @@ export default function Reporter({ page }) {
                   onClick={undo}
                   disabled={busy || active > 0}
                 >
-                  Undo Last Fix
+                  {busy ? (
+                    <>
+                      <Spinner /> Restoring…
+                    </>
+                  ) : (
+                    "Undo Last Fix"
+                  )}
                 </button>
               )}
             </div>
             {!reports ? (
-              <p>Loading…</p>
+              <p className="report-loading" role="status">
+                <Spinner /> Loading reports…
+              </p>
             ) : !reports.length && !error ? (
               <p>No reports yet.</p>
             ) : (
               reports.map((r) => (
                 <details key={r.reportId} open={!!r.commit && r === reports[0]}>
                   <summary>
+                    {isActive(r) && <Spinner />}
                     {r.page} · {r.status} {r.position ? "#" + r.position : ""} ·{" "}
                     {new Date(r.createdAt).toLocaleString()}
                     <span>{r.description}</span>
@@ -377,7 +391,18 @@ export default function Reporter({ page }) {
   );
 }
 
+function Spinner() {
+  return (
+    <LoaderCircle size={17} aria-hidden="true" className="report-spinner" />
+  );
+}
+
+function isActive(report) {
+  return ["Waiting", "Working"].includes(report.status);
+}
+
 function Progress({ report }) {
+  const loading = isActive(report);
   const agent = report.agent?.decision ? report.agent : null;
   const labels = {
     PROPOSE_FIX: report.commit ? "Verified patch" : "Candidate patch",
@@ -391,8 +416,13 @@ function Progress({ report }) {
     TIMEOUT: "Time limit reached",
   };
   return (
-    <div className="progress" aria-live="polite">
-      <strong>
+    <div className="progress" aria-live="polite" data-state={report.status}>
+      <strong key={report.status}>
+        {report.status === "Waiting" ? (
+          <Clock3 size={17} aria-hidden="true" />
+        ) : (
+          loading && <Spinner />
+        )}
         {report.status}
         {report.position ? " · Queue position " + report.position : ""}
       </strong>
@@ -412,6 +442,17 @@ function Progress({ report }) {
         </div>
       )}
       <p>{report.message}</p>
+      {loading && (
+        <div
+          className="report-track"
+          role="progressbar"
+          aria-label={
+            report.status === "Waiting"
+              ? "Waiting for review"
+              : "Review in progress"
+          }
+        />
+      )}
       {report.commit && (
         <p>
           Fix <code>{report.commit.slice(0, 8)}</code>

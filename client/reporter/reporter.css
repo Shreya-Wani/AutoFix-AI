@@ -118,7 +118,7 @@
   padding: 16px;
   text-align: center;
 }
-.success svg {
+.success > svg {
   color: #16765a;
   margin: 0 auto 10px;
 }
@@ -255,4 +255,82 @@
 .report-box .success small {
   display: block;
   margin: 10px auto 4px;
+}
+.report-loading,
+.progress > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-loading {
+  padding: 20px 0;
+  color: #475569;
+}
+.report-box summary .report-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.progress[data-state="Waiting"],
+.progress[data-state="Working"] {
+  background: linear-gradient(115deg, #f6f7ff, #eef0ff);
+  border: 1px solid #dfe2ff;
+  padding: 16px;
+}
+.progress > p {
+  margin-top: 6px;
+  color: #475569;
+}
+.progress ol:not(:empty) {
+  margin-top: 10px;
+}
+.report-track {
+  height: 4px;
+  background: #dce0fc;
+  overflow: hidden;
+  border-radius: 4px;
+  margin-top: 14px;
+}
+.success .report-track {
+  max-width: 320px;
+  margin-inline: auto;
+}
+.report-track::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #514ce0, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .report-spinner {
+    animation: report-spin 1s linear infinite;
+  }
+  .report-track::before {
+    animation: report-sweep 1.6s ease-in-out infinite;
+  }
+  .progress[data-state="Waiting"] .report-track::before {
+    animation-duration: 2.6s;
+  }
+  .progress > strong {
+    animation: report-enter 220ms ease-out;
+  }
+}
+@keyframes report-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes report-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes report-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
 }

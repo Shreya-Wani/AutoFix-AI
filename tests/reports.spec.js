@@ -441,3 +441,52 @@ test("repeated stale Waiting events cannot starve the open report dialog", async
   await page.evaluate(() => clearInterval(window.staleInterval));
   expect(await page.evaluate(() => window.initialPage)).toBe(true);
 });
+
+test("report activity follows the current stage and respects reduced motion", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.EventSource = class extends EventTarget {
+      readyState = 1;
+      constructor() {
+        super();
+        window.testStream = this;
+      }
+      close() {}
+    };
+  });
+  await page.route("**/api/reports", (route) => route.abort());
+  await page.goto("/");
+  await button(page, "Recent reports").click();
+  await expect(page.getByText("Loading reports…")).toBeVisible();
+  const stage = (status) =>
+    page.evaluate(
+      (status) =>
+        window.testStream.onmessage({
+          data: JSON.stringify([
+            {
+              reportId: "test-stage",
+              page: "Cart",
+              status,
+              createdAt: new Date().toISOString(),
+            },
+          ]),
+        }),
+      status,
+    );
+  await stage("Waiting");
+  await page.locator("summary").click();
+  const bar = page.getByRole("progressbar");
+  await expect(bar).toHaveAccessibleName("Waiting for review");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await stage("Working");
+  await expect(bar).toHaveAccessibleName("Review in progress");
+  await expect(page.locator(".progress .report-spinner")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await stage("Not Fixed");
+  await expect(page.locator(".progress strong")).toHaveText("Not Fixed");
+  await expect(bar).toHaveCount(0);
+  await expect(page.locator(".report-spinner")).toHaveCount(0);
+});

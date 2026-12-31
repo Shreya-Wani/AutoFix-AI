@@ -1,5 +1,5 @@
 import { useRef, useState, useLayoutEffect } from "react";
-import { Pencil, Square, Undo2, Eraser } from "lucide-react";
+import { Pencil, Square, Undo2, Eraser, LoaderCircle } from "lucide-react";
 
 export default function Editor({ image, page, done, cancel, busy, setBusy }) {
   const canvas = useRef(null),
@@ -187,6 +187,13 @@ export default function Editor({ image, page, done, cancel, busy, setBusy }) {
           disabled={busy || !note.trim() || !strokes.length}
           onClick={send}
         >
+          {busy && (
+            <LoaderCircle
+              size={17}
+              className="report-spinner"
+              aria-hidden="true"
+            />
+          )}
           {busy ? "Sending…" : "Submit report"}
         </button>
       </div>
