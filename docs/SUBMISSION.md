@@ -5,7 +5,7 @@
 - [Demo MP4 · 3 minutes 18 seconds](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4) · [Video file on GitHub](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/demo/AutoFix-AI.mp4)
 - [Repository and README](https://github.com/Shreya-Wani/AutoFix-AI) · [Full Git history](https://github.com/Shreya-Wani/AutoFix-AI/commits/main/)
 - [Decisions, limitations and remaining work](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/DECISIONS.md)
-- [AI log](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/AI_LOG.md) · [Redacted chat excerpts](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/CHAT.md)
+- [AI log](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/AI_LOG.md) · [Sanitized project chat](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/CHAT.md)
 - [Video prompts and transcript](https://github.com/Shreya-Wani/AutoFix-AI/blob/main/docs/demo/README.md) · [Recordings and measurements](https://github.com/Shreya-Wani/AutoFix-AI/tree/main/docs/evidence/phase8)
 
 ## Review checklist

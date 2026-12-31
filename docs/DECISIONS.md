@@ -15,6 +15,12 @@ An in-memory counter would reset on restart. Separate reads and writes could adm
 
 Accepting any reduction in failing tests would allow the incomplete shipping proposal to ship. Requiring a completely green baseline after every change blocked independent contrast and pricing fixes. The release gate now requires the edited category to pass and checks that unresolved failures in the other category are unchanged. This intentionally groups all cart logic together.
 
+## What changed after the demo?
+
+At 02:59 the video proposes making failures easier to diagnose. The [reporting update](https://github.com/Shreya-Wani/AutoFix-AI/commit/8d08e58) now lists failed cart tests, including the 105-paise case, and distinguishes an incomplete test run from a rejected candidate. Report details only claim that all checks passed when no failures remain. The video records the earlier behavior.
+
+Two pricing defects can still block each other because quantity, discounts, shipping and totals share inputs. The first shipping proposal fixed the displayed threshold while leaving rounding wrong. Accepting a smaller failure count would have published that incomplete repair. We require every cart test to pass for a cart change and allow an unchanged, independent contrast failure to remain visible.
+
 ## Known problems
 
 - Verification covers specific pricing, checkout and contrast behavior. Passing these probes cannot establish correctness on every screen. Checkout is a simulation.
@@ -24,6 +30,5 @@ Accepting any reduction in failing tests would allow the incomplete shipping pro
 
 ## Next work, in priority order
 
-1. Surface a sanitized failing test input with each rejected patch. The shipping diagnosis required a separate replay.
-2. Add generated boundary cases around rounding, coupon caps and free shipping, then extend browser checks before expanding the permitted edits.
-3. Add report expiration, build cleanup, access control and per-user usage policies before considering shared deployment.
+1. Add generated boundary cases around rounding, coupon caps and free shipping, then extend browser checks before expanding the permitted edits.
+2. Add report expiration, build cleanup, access control and per-user usage policies before considering shared deployment.

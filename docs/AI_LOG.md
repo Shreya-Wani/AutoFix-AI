@@ -1,6 +1,6 @@
 # AI interaction log
 
-[Redacted chat excerpts](CHAT.md) · [Live model reports](evidence/phase8/README.md) · [Video prompts and script](demo/README.md)
+[Sanitized project chat](CHAT.md) · [Live model reports](evidence/phase8/README.md) · [Video prompts and script](demo/README.md)
 
 | Prompt (summary) | Recommendation | Decision | Reason | Check |
 |---|---|---|---|---|
@@ -47,3 +47,27 @@
 | Reverify four cases | Use a disposable checkout with the original defect sources | Changed after two blocked releases | Vitest was absent from the isolated checkout. Connected the installed dependencies and replayed the exact two responses without spending further quota | [Five live attempts and two replays](evidence/phase10-5.json). All proposed edits matched Phase 8. Build and 54 checks passed |
 | Claude follow-up on c7b0512 · Remove contradictory passing claims | Gate the success sentence on all pass flags and both remaining failure lists, and translate browser check names | Accepted | A published contrast correction can coexist with pricing failures | Browser test checked both kinds of remaining failures and the complete success case. Both repair orders showed readable labels |
 | Separate test infrastructure failures from rejected fixes and explain multiple pricing failures | Keep the strict cart gate, list failed assertions and report incomplete verification separately | Accepted | The Phase 10.5 missing Vitest incident showed why a failed runner cannot establish a bad patch | Removed the test file in a disposable checkout and confirmed unchanged HEAD. Verified the shipping rejection names the 105-paise test. Corrected the Phase 8 ambiguity note. Build and 55 checks passed without new model calls |
+| Independent reviewer requested the remaining 13 checks on 8d08e58 | Verify prerequisites and run four suites sequentially without changing the checkout | Accepted | Separate local integration coverage from the reviewer’s 42 checks and avoid paid calls | All 13 passed on the first attempt. The original check-only run is recorded below in this later documentation update |
+| Complete the chat export and reconcile decisions with the video | Include the full project prompts and final replies, with personal information removed, and explain the later reporting change | Accepted | Opening paragraphs omitted the reasoning behind fixes. The video predates named failure diagnostics | Checked 20 prompts and 18 replies, reviewed redactions and compared the decision note with the release checks. A separate rerun passed the production build and 55 checks, including all 13 integration checks |
+
+## Independent verification of 8d08e58
+
+The original check-only run started and ended at `8d08e58164591c838da94784c89902f354fda0bc` with empty `git status --short` output. Node 24.16.0, local MongoDB and Edge were available. Ports 4199 and 5188 were free and AUTOFIX_LIVE_RELEASE was unset. All commands exited 0 in the order shown. No retries, skips, cancellations or live Codex calls occurred. The release suite used controlled responses. See [exchange 19](CHAT.md#independent-verification) for the original summaries.
+
+| # | Check | Result | Original duration |
+|---|---|---|---:|
+| 1 | Cart quantity, discounts and persisted totals | ✅ Passed | 1.1s |
+| 2 | Mobile empty state and adding products | ✅ Passed | 764ms |
+| 3 | Cart layout and checkout contrast | ✅ Passed | 515ms |
+| 4 | Annotate, undo, retry and read back a real MongoDB report | ✅ Passed | 3.7s |
+| 5 | Mobile capture, freehand and cancel preserve the cart | ✅ Passed | 1.9s |
+| 6 | Reject invalid reports and ignore client-supplied status | ✅ Passed | 84ms |
+| 7 | Two nearby reports stream their transitions and survive reload | ✅ Passed | 2.0s |
+| 8 | Usage API shows aggregate caps without exposing reservations | ✅ Passed | 27ms |
+| 9 | Report details reserve the all-passed message for complete verification | ✅ Passed | 521ms |
+| 10 | FIFO, competing claims, worker crash and bounded recovery | ✅ Passed | 17212.9746ms |
+| 11 | Shared rolling quotas survive competing callers, failures, retries and expiry | ✅ Passed | 991.5749ms |
+| 12 | Unavailable ledger fails closed without exposing connection details | ✅ Passed | 0.7874ms |
+| 13 | Reject regressions, publish an isolated fix, reload and undo via Git | ✅ Passed | 65517.6389ms |
+
+Checks 1–9 ran under `npm run test:e2e`, 10 under `npm run test:queue`, 11–12 under `npm run test:usage` and 13 under `npm run test:release`. Individual timings exclude some suite setup and teardown.
