@@ -117,9 +117,22 @@ export async function inspect(job, progress) {
   return repair(job, progress);
 }
 const leaseMs = 15000;
-function outstanding(checks) {
+const browserLabels = {
+  initial: "starting cart total",
+  multiple: "total after increasing quantity",
+  coupon: "total after applying SAVE10",
+  boundary: "shipping after discount",
+  threshold: "free shipping threshold",
+  cap: "discount cap",
+  single: "single-item total",
+  count: "cart item count",
+  contrast: "checkout text contrast",
+};
+export function outstanding(checks) {
   const labels = [
-    ...(checks?.remaining ?? []),
+    ...(checks?.remaining ?? []).map(
+      (key) => browserLabels[key] ?? "other browser check",
+    ),
     ...(checks?.remainingTests ?? []),
   ];
   return labels.length

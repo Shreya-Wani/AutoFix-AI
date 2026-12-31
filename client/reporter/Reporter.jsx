@@ -297,11 +297,15 @@ function Progress({ report }) {
           )}
         </p>
       )}
-      {report.verification && (
-        <p>
-          Pricing tests, build and browser checks passed before publication.
-        </p>
-      )}
+      {report.verification?.build === "passed" &&
+        report.verification.regressions === "passed" &&
+        report.verification.browser === "passed" &&
+        !report.verification.remaining?.length &&
+        !report.verification.remainingTests?.length && (
+          <p>
+            Pricing tests, build and browser checks passed before publication.
+          </p>
+        )}
       <ol>
         {report.events
           ?.filter((e, i, a) => e.status !== a[i - 1]?.status)

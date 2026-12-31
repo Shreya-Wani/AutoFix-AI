@@ -13,6 +13,7 @@ import { browserOptions } from "../server/release/verify.js";
 import { releases } from "../server/release/service.js";
 import {
   Report,
+  outstanding,
   runOne,
   initialize,
   enqueue,
@@ -291,6 +292,12 @@ test(
       const service = await fixture(bad, brokenCss);
       const first = await replay(service, order[0]);
       assert.ok(first.verification.remaining.length);
+      assert.match(
+        outstanding(first.verification),
+        order[0] === "visual"
+          ? /total after increasing quantity.*discount cap/
+          : /checkout text contrast/,
+      );
       assert.equal(
         first.verification.remaining.includes("contrast"),
         order[0] === "quantity",
@@ -299,12 +306,25 @@ test(
       assert.deepEqual(second.verification.remaining, []);
       assert.deepEqual(second.verification.remainingTests, []);
     }
+    const missing = await fixture(bad, cleanCss);
+    await git("rm", "tests/cart.test.js");
+    await git("commit", "-m", "Simulate missing test file");
+    const unverifiedHead = await git("rev-parse", "HEAD");
+    await assert.rejects(
+      replay(missing, "quantity"),
+      /Could not complete the cart tests/,
+    );
+    assert.equal(await git("rev-parse", "HEAD"), unverifiedHead);
+    await git("revert", "--no-edit", unverifiedHead);
     const shipping = await evidence("shipping-2");
     let broken = good;
     for (const edit of shipping.report.patch.edits)
       broken = broken.replace(edit.after, edit.before);
     const service = await fixture(broken, cleanCss);
-    await assert.rejects(replay(service, "shipping"), /regression suite/);
+    await assert.rejects(
+      replay(service, "shipping"),
+      /regression suite.*discount 105 applied=true/,
+    );
     assert.deepEqual(
       (await replay(service, "shipping-2")).verification.remaining,
       [],

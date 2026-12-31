@@ -22,7 +22,7 @@ Queue time spans Waiting to Working. Agent time includes context preparation and
 
 ## 3 · Unclear report
 
-The correct mouse row was marked with exactly “This looks wrong”. The runner set AUTOFIX_REVIEW_VAGUE=1 so Codex saw the note. The default local shortcut was bypassed while the veto on edits remained active. Codex itself returned NEEDS_CLARIFICATION and asked what was wrong with the ₹500 mouse row. There was no patch, commit or reload. HEAD remained f3ef8cb.
+The correct mouse row was marked with exactly “This looks wrong”. The runner set AUTOFIX_REVIEW_VAGUE=1 so Codex saw the note. At the time, this bypassed the local shortcut. Since Phase 10.5, Codex review is the default and AUTOFIX_REVIEW_VAGUE=0 opts into local clarification. Both modes retain the veto on edits. Codex itself returned NEEDS_CLARIFICATION and asked what was wrong with the ₹500 mouse row. There was no patch, commit or reload. HEAD remained f3ef8cb.
 
 ## 4 · How the first attempt failed
 

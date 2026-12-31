@@ -218,3 +218,46 @@ test("usage API shows aggregate caps without exposing reservations", async ({
   expect(body.hourly.limit).toBe(5);
   expect(body.daily.limit).toBe(10);
 });
+
+test("report details reserve the all-passed message for complete verification", async ({
+  page,
+}) => {
+  const reports = [
+    { remaining: ["multiple"] },
+    { remainingTests: ["discount 105 applied=true"] },
+    {},
+  ].map((partial, index) => ({
+    reportId: "fixture-" + index,
+    commit: "abcdef1234",
+    page: "Cart",
+    status: "Fixed",
+    createdAt: new Date().toISOString(),
+    description: "Case " + index,
+    message: "Verified repair.",
+    verification: {
+      build: "passed",
+      browser: "passed",
+      regressions: "passed",
+      remaining: [],
+      remainingTests: [],
+      ...partial,
+    },
+  }));
+  await page.route("**/api/events", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: "data: " + JSON.stringify(reports) + "\n\n",
+    }),
+  );
+  await page.goto("/");
+  await button(page, "Recent reports").click();
+  const rows = page.locator("dialog details");
+  await expect(rows).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const row = rows.nth(i);
+    if (i) await row.locator("summary").click();
+    await expect(
+      row.getByText(/Pricing tests, build and browser checks passed/),
+    ).toHaveCount(i === 2 ? 1 : 0);
+  }
+});

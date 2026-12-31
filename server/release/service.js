@@ -107,20 +107,30 @@ export function releases(repo = repository) {
     );
     const artifact = await bundle(repo, candidate);
     try {
-      let remainingTests;
+      let remainingTests,
+        unchanged = false;
       try {
         remainingTests = await regression(repo, artifact);
-        // Only CSS-only changes can retain existing cart failures.
         if (
           remainingTests.length &&
-          (pricing ||
-            files["cart.js"] !== candidate["cart.js"] ||
-            !isDeepStrictEqual(remainingTests, await regression(repo, active)))
-        )
-          throw Error("Unresolved cart failure");
+          !pricing &&
+          files["cart.js"] === candidate["cart.js"]
+        ) {
+          unchanged = isDeepStrictEqual(
+            remainingTests,
+            await regression(repo, active),
+          );
+        }
       } catch {
         throw new ReleaseError(
-          "Candidate failed the cart regression suite. No changes applied.",
+          "Could not complete the cart tests. The fix was not verified. Check the test files and Vitest installation. No changes applied.",
+        );
+      }
+      if (remainingTests.length && !unchanged) {
+        throw new ReleaseError(
+          "Candidate failed the cart regression suite. Failing checks include " +
+            remainingTests.join(", ") +
+            ". No changes applied.",
         );
       }
       await progress(
