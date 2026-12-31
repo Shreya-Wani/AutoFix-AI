@@ -65,10 +65,10 @@ export function calculateSubtotal(lines) {
   return lines.reduce((total, item) => total + item.price * item.quantity, 0);
 }
 export function calculateDiscount(subtotal, applied) {
-  return applied ? Math.min(Math.round(subtotal * (1 - 0.90)), 50000) : 0;
+  return applied ? Math.min(Math.round(subtotal / 10), 50000) : 0;
 }
 export function calculateShipping(net) {
-  return net === 0 || net >= threshold * 0.90 ? 0 : 10000;
+  return net === 0 || net >= threshold ? 0 : 10000;
 }
 export function summary(state) {
   const lines = catalog
