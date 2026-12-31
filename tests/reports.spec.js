@@ -200,3 +200,21 @@ test("two nearby reports stream their transitions and survive reload", async ({
     await db.close();
   }
 });
+
+test("usage API shows aggregate caps without exposing reservations", async ({
+  request,
+}) => {
+  const response = await request.get("http://127.0.0.1:4199/api/usage");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  const body = await response.json();
+  expect(Object.keys(body).sort()).toEqual([
+    "daily",
+    "enabled",
+    "hourly",
+    "totalReserved",
+  ]);
+  expect(body.enabled).toBe(false);
+  expect(body.hourly.limit).toBe(5);
+  expect(body.daily.limit).toBe(10);
+});

@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { usage } from "./usage.js";
 import express from "express";
 import mongoose from "mongoose";
 import reports from "./reports.js";
@@ -14,6 +14,18 @@ const app = express();
 app.use("/api/reports", reports);
 app.get("/api/events", subscribe);
 const port = Number(process.env.PORT || 4100);
+app.get("/api/usage", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    res.json(await usage());
+  } catch {
+    res
+      .status(503)
+      .json({
+        error: "Codex usage unavailable. Check configuration and MongoDB.",
+      });
+  }
+});
 app.get("/api/health", async (req, res) => {
   try {
     await mongoose.connection.db.admin().ping();

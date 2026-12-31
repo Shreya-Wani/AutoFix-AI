@@ -2,6 +2,12 @@
 
 Start with the [setup instructions](../README.md). Commands run from the repository root.
 
+## Phase 10 usage policy
+
+See [configuration and billing scope](../README.md#codex-usage-and-cost-controls). All current live entry points call `runCodex` in `server/agent.js`. Before spawning the CLI, `server/usage.js` uses a single atomic MongoDB update to check both windows using database time and append a unique reservation only if both have room. A majority-acknowledged result must contain the new reservation before the child process starts. An uncertain write can therefore consume a slot without launching a child. This conservative choice protects the cap across crashes. No background reset job is required.
+
+Use `npm run test:usage` with local MongoDB to exercise contention, cross-process persistence, failed launches, blocked reports and expiry with synthetic callbacks in an isolated database. Use `GET /api/usage` for aggregate monitoring. A 503 means the policy could not be evaluated. Check the usage URI, database connectivity and environment values before submitting again. Reports and usage counters have separate database configuration.
+
 ## Phase 2 experiment
 
 The server-side command uses a synthetic annotated cart image and a deliberately incorrect subtotal function. It passes the source inline to an ephemeral read-only Codex process in a temporary directory, with a 120-second timeout. The ID comes from the image. The backend checks the structured answer against one permitted multiplication expression and evaluates the candidate in memory on three cases. This narrow fixture is not a general code sandbox. No public agent endpoint is exposed.

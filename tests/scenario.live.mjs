@@ -27,7 +27,6 @@ const child = spawn(process.execPath, ["server/index.js"], {
     ...process.env,
     MONGODB_URI: db,
     PORT: "4177",
-    AUTOFIX_AGENT: "on",
     AUTOFIX_REVIEW_VAGUE: "1",
   },
   stdio: ["ignore", "pipe", "inherit"],

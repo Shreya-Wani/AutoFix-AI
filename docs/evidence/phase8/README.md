@@ -36,7 +36,9 @@ The second report included the failing 105-paise input and both expected amounts
 
 Run `node --test tests/evidence.mjs` with full Git history to check each recorded patch against the corresponding revision, the model decisions, timing fields and release outcomes. Each folder includes the marked PNG, before/after views, in-progress screen, full report data and recording. These clips are source footage for the separate submission video.
 
-To reproduce one run, use a separate clean checkout at its planted revision (or f3ef8cb for the vague report), install dependencies with npm ci, and install Playwright FFmpeg with npx playwright install ffmpeg. Use the setup in the root README for MongoDB, browser and signed-in Codex. The command below is an example for the quantity defect at 3d1caff. It consumes account usage and may create a local repair commit. Responses and timings may vary.
+Historical checkouts predate the usage ledger. To keep the current quota policy, use the [current quantity demo instructions](../../../README.md#reproduce-the-quantity-bug) and run the scenario command below before starting the normal server.
+
+To reproduce one historical run, use a separate clean checkout at its planted revision (or f3ef8cb for the vague report), install dependencies with npm ci, and install Playwright FFmpeg with npx playwright install ffmpeg. Use the setup in the root README for MongoDB, browser and signed-in Codex. The command below is an example for the quantity defect at 3d1caff. It consumes account usage and may create a local repair commit. Responses and timings may vary.
 
     node tests/scenario.live.mjs quantity "I selected two headphones. The line says ₹3,000 but the total still counts one. I expected ₹4,700, not ₹3,200."
 

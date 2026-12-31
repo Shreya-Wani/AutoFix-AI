@@ -7,6 +7,10 @@
 | Build and test an isolated candidate | Hot reload model edits directly | The first shipping proposal looked correct for the reported basket. A rounding regression blocked publication. [Replay evidence](evidence/phase8/shipping/replay.txt) shows why. |
 | Commit verified repairs and use Git revert for undo | Reset branch history | Reviewers can inspect the original defect, correction and any later reversal. Undo is limited to the latest eligible fix at HEAD. |
 
+## Why reserve before starting Codex?
+
+An in-memory counter would reset on restart. Separate reads and writes could admit multiple requests into the final slot. One MongoDB document keeps both rolling counts and the reservation in a single atomic update. A crash can waste a slot, but refunding it could allow a second billable call. This is a shared local limit. It cannot measure actual account charges or cover launches outside this code.
+
 ## Known problems
 
 - Verification covers specific pricing, checkout and contrast behavior. Passing these probes cannot establish correctness on every screen. Checkout is a simulation.
@@ -18,4 +22,4 @@
 
 1. Surface a sanitized failing test input with each rejected patch. The shipping diagnosis required a separate replay.
 2. Add generated boundary cases around rounding, coupon caps and free shipping, then extend browser checks before expanding the permitted edits.
-3. Add report expiration, build cleanup, access control and usage limits before considering shared deployment.
+3. Add report expiration, build cleanup, access control and per-user usage policies before considering shared deployment.

@@ -15,6 +15,9 @@ module.exports = defineConfig({
       env: {
         PORT: "4199",
         AUTOFIX_AGENT: "off",
+        AUTOFIX_USAGE_URI: "mongodb://127.0.0.1:27017/autofix_phase4_test",
+        AUTOFIX_MAX_HOURLY_RUNS: "5",
+        AUTOFIX_MAX_DAILY_RUNS: "10",
         MONGODB_URI: "mongodb://127.0.0.1:27017/autofix_phase4_test",
       },
       url: "http://127.0.0.1:4199/api/health",

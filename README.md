@@ -34,9 +34,41 @@ Open [the cart](http://127.0.0.1:5173) and check [API health](http://127.0.0.1:4
 
 **Use synthetic data only.** Reports persist locally and are visible to anyone with access to this unauthenticated instance. Submitting a report can send its marked image, note, page and shop source to Codex. For a walkthrough without model calls, set `AUTOFIX_AGENT=off` before starting and skip CLI setup. Keep one server per checkout and a clean working tree. Successful repairs commit locally and never push automatically.
 
+## Codex usage and cost controls
+
+The app allows **5 Codex launches per rolling hour and 10 per rolling 24 hours** by default. Both limits apply at once. A run at 14:20 leaves the hourly window at 15:20 and the daily window at 14:20 the next day. There is no midnight reset.
+
+Open [local usage](http://127.0.0.1:4100/api/usage) to inspect the policy. The read-only endpoint returns whether runs are enabled, the lifetime reservation count and each window's limit, used count, remaining allowance and next available UTC time when full. When both windows are full, wait for the later time. A disabled policy must be re-enabled before any launch.
+
+To change the defaults, edit `server/.env` and restart the server. Environment variables supplied by the shell take precedence.
+
+```dotenv
+AUTOFIX_AGENT=on
+AUTOFIX_MAX_HOURLY_RUNS=5
+AUTOFIX_MAX_DAILY_RUNS=10
+AUTOFIX_USAGE_URI=mongodb://127.0.0.1:27017/autofix_ai
+```
+
+- Set either limit to `0` or set `AUTOFIX_AGENT=off` to block new launches. Existing processes retain their 120-second timeout. Limits accept whole numbers from 0 to 9999 without leading zeros. Invalid settings or a failed MongoDB check block the launch.
+- Repairs, retries, the CLI probe and live evaluations share the same ledger. Keep the same usage URI and limits across processes. The usage database is independent of `MONGODB_URI` so changing report databases does not reset the allowance. Configure both URIs if using a different MongoDB host.
+- Each attempt reserves a slot before starting the CLI. Failed launches, timeouts, interrupted runs and rejected patches still count. Local clarification without Codex, blocked requests, usage lookups and simulated responses consume no slots.
+- When blocked, the report remains **Not Fixed** with a reason and, for exhausted quotas, a retry time. Submit a new report when capacity returns. No automatic billing or deferred launch occurs on expiry.
+- MongoDB stores a cumulative counter and recent reservation IDs, kinds and timestamps in `codex_usage`. Expired entries are ignored on reads and pruned during reservation checks. The ledger does not store screenshots, prompts, credentials or model output. Tracking starts with Phase 10. It excludes earlier runs and independent Codex sessions.
+
+**Billing boundary.** These limits bound invocation counts. Token use and charges can vary per invocation. They cannot enforce a currency budget or control subscription charges. Check the account's spending settings and automatic reload separately. No billing settings are changed by this app.
+
+
 ## Reproduce the quantity bug
 
-The default branch has already been repaired. Use a separate clone with full history, a fresh browser profile and an unused local database. Stop any other instance using the same ports. In that clone run `git switch -c demo-quantity 3d1caff`, then `npm ci`. Set `MONGODB_URI=mongodb://127.0.0.1:27017/autofix_quantity_demo` in `server/.env` and run `npm run dev` with live repairs enabled.
+The default branch has already been repaired. Use a separate clone with full history, a fresh browser profile and an unused report database. Stop any other instance using the same ports. Start from current main and replay only the planted defect so the Phase 10 usage limits stay active.
+
+```sh
+git switch -c demo-quantity
+git cherry-pick 3d1caff
+npm ci
+```
+
+Set `MONGODB_URI=mongodb://127.0.0.1:27017/autofix_quantity_demo` in `server/.env` and run `npm run dev` with live repairs enabled.
 
 1. Increase headphones to two. The line reads ₹3,000 but the total stays at ₹3,200.
 2. Select **Report a bug**, draw a rectangle around the total and describe the expected ₹4,700. Review the image and submit.
@@ -70,6 +102,7 @@ npm test
 npm run build
 npm run test:e2e
 npm run test:queue
+npm run test:usage
 npm run test:release
 node --test tests/evidence.mjs
 ```

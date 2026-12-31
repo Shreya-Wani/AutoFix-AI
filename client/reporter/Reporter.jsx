@@ -237,6 +237,9 @@ function Progress({ report }) {
     NO_DEFECT_FOUND: "No defect identified",
     FAILED: "Agent failed",
     REJECTED: "Patch rejected",
+    LIMIT_REACHED: "Usage limit reached",
+    USAGE_UNAVAILABLE: "Usage check failed",
+    DISABLED: "Agent disabled",
     TIMEOUT: "Time limit reached",
   };
   return (

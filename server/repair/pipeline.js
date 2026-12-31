@@ -11,7 +11,8 @@ import { tmpdir } from "node:os";
 import { join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { run } from "../agent.js";
+import { UsageError } from "../usage.js";
+import { runCodex } from "../agent.js";
 import { locations, validatePatch, responseSchema } from "./policy.js";
 
 const shop = fileURLToPath(new URL("../../client/shop/", import.meta.url));
@@ -58,8 +59,8 @@ export async function invoke(cwd, prompt) {
     "plugins",
     "computer_use",
   ].flatMap((name) => ["--disable", name]);
-  const model = await run(
-    "codex",
+  const model = await runCodex(
+    "repair",
     [
       "-a",
       "never",
@@ -83,7 +84,6 @@ export async function invoke(cwd, prompt) {
     ],
     cwd,
     prompt,
-    120000,
   );
   const path = join(cwd, "answer.json");
   const info = await lstat(path);
@@ -162,6 +162,8 @@ export async function repair(
       patch,
     };
   } catch (error) {
+    if (error instanceof UsageError)
+      return outcome(error.decision, error.message);
     if (error.message === "Agent timeout")
       return outcome(
         "TIMEOUT",
