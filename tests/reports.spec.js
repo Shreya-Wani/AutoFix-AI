@@ -291,3 +291,93 @@ test("a new build with the same repair does not announce another fix", async ({
   await button(page, "Recent reports").click();
   await expect(page.getByText("Previous repair")).toBeVisible();
 });
+
+test("a silent live stream recovers a real queued report after a failed poll without reload", async ({
+  page,
+}) => {
+  const text = "Fallback " + randomUUID();
+  const db = await mongoose
+    .createConnection("mongodb://127.0.0.1:27017/autofix_phase4_test")
+    .asPromise();
+  try {
+    await page.addInitScript(() => {
+      window.EventSource = class extends EventTarget {
+        readyState = 1;
+        constructor() {
+          super();
+          window.mockStream = this;
+        }
+        close() {}
+      };
+    });
+    let attempts = 0;
+    await page.route("**/api/reports", (route) => {
+      if (route.request().method() === "GET" && ++attempts === 1)
+        return route.fulfill({ status: 503 });
+      return route.continue();
+    });
+    await page.goto("/");
+    await page.evaluate(() => {
+      window.mockStream.onmessage({ data: "[]" });
+      window.samePage = true;
+    });
+    await button(page, "Report a bug").click();
+    await page.locator("canvas").waitFor();
+    await mark(page);
+    await page.getByRole("textbox", { name: /What went wrong/ }).fill(text);
+    await button(page, "Submit report").click();
+    await expect(page.getByText("Report saved", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Screenshot checked/)).toBeVisible({
+      timeout: 12000,
+    });
+    expect(attempts).toBeGreaterThanOrEqual(2);
+    expect(await page.evaluate(() => window.samePage)).toBe(true);
+    const row = await db
+      .collection("bugreports")
+      .findOne({ description: text });
+    expect(row.status).toBe("Not Fixed");
+    await page.evaluate(
+      (id) =>
+        window.mockStream.onmessage({
+          data: JSON.stringify([
+            {
+              reportId: id,
+              status: "Waiting",
+              updatedAt: new Date(0).toISOString(),
+            },
+          ]),
+        }),
+      row._id,
+    );
+    await expect(page.getByText(/Screenshot checked/)).toBeVisible();
+  } finally {
+    await db.collection("bugreports").deleteMany({ description: text });
+    await db.close();
+  }
+});
+
+test("returning to the tab refreshes history even without events", async ({
+  page,
+}) => {
+  await page.route("**/api/events", (r) => r.abort());
+  let generation = 0;
+  await page.route("**/api/reports", (r) =>
+    r.fulfill({
+      json: [
+        {
+          reportId: "offline",
+          status: "Not Fixed",
+          description: "Refresh " + ++generation,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    }),
+  );
+  await page.goto("/");
+  await button(page, "Recent reports").click();
+  await expect(page.getByText("Refresh 1", { exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("Refresh 2", { exact: true })).toBeVisible({
+    timeout: 1500,
+  });
+});

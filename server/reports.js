@@ -4,7 +4,7 @@ import multer from "multer";
 import sharp from "sharp";
 import { z } from "zod";
 import { Report, enqueue, snapshot } from "./queue.js";
-import { publish } from "./events.js";
+import { publish, getVersion } from "./events.js";
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2, fieldSize: 4096 },
@@ -76,6 +76,8 @@ router.post(
   }),
 );
 router.get("/", async (req, res) => {
+  const version = getVersion();
+  if (version) res.set("X-AutoFix-Build", version);
   res.json(await snapshot());
 });
 router.get("/:id/screenshot", async (req, res) => {

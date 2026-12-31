@@ -3,6 +3,7 @@ let currentVersion = () => null;
 export function setVersionProvider(getVersion) {
   currentVersion = getVersion;
 }
+export const getVersion = () => currentVersion();
 const clients = new Set();
 function send(res, data) {
   if (res.destroyed || res.writableEnded) return;

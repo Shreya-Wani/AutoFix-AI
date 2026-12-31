@@ -32,24 +32,49 @@ export default function Reporter({ page }) {
   const [notice, notify] = useState(false);
   const [reports, list] = useState(null);
   const [connection, connect] = useState("Connecting");
+  const refresh = useRef(null);
   useEffect(() => {
     const stream = new EventSource("/api/events");
     const version = document.querySelector(
       'meta[name="autofix-build"]',
     )?.content;
-    stream.addEventListener("release", (event) => {
-      if (version && event.data !== version) {
-        if (drafting.current) {
-          waiting.current = true;
-          setPending(true);
-        } else reload();
+    let disposed = false,
+      timer,
+      controller,
+      sequence = 0,
+      reloading = false;
+    let rows = [],
+      submitted;
+    function checkBuild(next) {
+      if (!next || !version || next === version || reloading) return;
+      if (drafting.current) {
+        waiting.current = true;
+        setPending(true);
+      } else {
+        reloading = true;
+        reload();
       }
-    });
-    stream.onmessage = (e) => {
-      const rows = JSON.parse(e.data);
+    }
+
+    function accept(incoming) {
+      // Delayed stream frames must not undo a newer polling result.
+      const known = new Map(rows.map((row) => [row.reportId, row]));
+      rows = incoming.map((row) => {
+        const prior = known.get(row.reportId);
+        return prior && Date.parse(prior.updatedAt) > Date.parse(row.updatedAt)
+          ? prior
+          : row;
+      });
       list(rows);
-      connect("Live");
-      // A restart creates a new build ID without creating a new repair.
+      if (
+        submitted &&
+        rows.some(
+          (row) =>
+            row.reportId === submitted &&
+            !["Waiting", "Working"].includes(row.status),
+        )
+      )
+        submitted = null;
       const last = rows.find((row) => row.commit);
       const revision = last?.revertCommit ?? last?.commit ?? "";
       previousRevision.current ??= revision;
@@ -62,9 +87,76 @@ export default function Reporter({ page }) {
       } catch {
         // History remains accessible when session storage is unavailable.
       }
+    }
+    function schedule(delay) {
+      clearTimeout(timer);
+      if (!disposed) timer = setTimeout(poll, delay);
+    }
+    async function poll() {
+      if (disposed || controller) return;
+      const atStart = sequence;
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      let retry = false;
+      try {
+        const response = await fetch("/api/reports", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw Error("Status unavailable");
+        const data = await response.json();
+        if (!Array.isArray(data)) throw Error("Invalid report list");
+        if (disposed || sequence !== atStart) return;
+        accept(data);
+        connect(stream.readyState === 1 ? "Live" : "Polling");
+        checkBuild(response.headers.get("X-AutoFix-Build"));
+      } catch {
+        retry = true;
+        if (!disposed && sequence === atStart) connect("Retrying status");
+      } finally {
+        clearTimeout(timeout);
+        controller = null;
+        const active = rows.some((r) =>
+          ["Waiting", "Working"].includes(r.status),
+        );
+        schedule(
+          retry || submitted || active || stream.readyState !== 1
+            ? 2000
+            : 12000,
+        );
+      }
+    }
+    function refreshNow() {
+      if (!document.hidden) poll();
+    }
+    refresh.current = (id) => {
+      submitted = id;
+      sequence++;
+      schedule(0);
+    };
+    stream.addEventListener("release", (event) => checkBuild(event.data));
+    stream.onmessage = (e) => {
+      sequence++;
+      accept(JSON.parse(e.data));
+      connect("Live");
+      if (rows.some((row) => ["Waiting", "Working"].includes(row.status)))
+        schedule(2000);
     };
     stream.onerror = () => connect("Reconnecting");
-    return () => stream.close();
+    window.addEventListener("focus", refreshNow);
+    window.addEventListener("online", refreshNow);
+    document.addEventListener("visibilitychange", refreshNow);
+    schedule(2000);
+    return () => {
+      disposed = true;
+      refresh.current = null;
+      clearTimeout(timer);
+      controller?.abort();
+      stream.close();
+      window.removeEventListener("focus", refreshNow);
+      window.removeEventListener("online", refreshNow);
+      document.removeEventListener("visibilitychange", refreshNow);
+    };
   }, []);
   const active = reports?.filter((r) =>
     ["Waiting", "Working"].includes(r.status),
@@ -213,6 +305,7 @@ export default function Reporter({ page }) {
             done={(data) => {
               finishDraft();
               saved(data);
+              refresh.current?.(data.reportId);
               show("Report saved");
             }}
           />

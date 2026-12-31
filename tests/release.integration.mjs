@@ -168,6 +168,10 @@ test(
         journal = record;
         await prepare(record);
       });
+    // An unavailable event stream must not prevent publication or undo reloads.
+    const offlineStream = await browser.newPage();
+    await offlineStream.route("**/api/events", (route) => route.abort());
+    await offlineStream.goto(origin);
     const draft = await browser.newPage();
     await draft.goto(origin);
     await draft.getByRole("button", { name: "Report a bug" }).click();
@@ -180,6 +184,13 @@ test(
       (old) =>
         document.querySelector('meta[name="autofix-build"]').content !== old,
       start,
+    );
+    await offlineStream.waitForFunction(
+      (expected) =>
+        document.querySelector('meta[name="autofix-build"]').content ===
+        expected,
+      release.version,
+      { timeout: 18000 },
     );
     await draft.getByText(/Update ready/).waitFor();
     assert.equal(await note.inputValue(), "Keep this note");
@@ -224,6 +235,14 @@ test(
     ]);
     assert.equal(await total(), "₹3,200");
     await page.getByText("Last fix reverted", { exact: true }).waitFor();
+    await offlineStream.waitForFunction(
+      (expected) =>
+        document.querySelector('meta[name="autofix-build"]').content ===
+        expected,
+      release.version,
+      { timeout: 18000 },
+    );
+    await offlineStream.close();
     const reverted = await Report.findById(fixed.id);
     assert.equal(reverted.status, "Reverted");
     assert.equal(await git("rev-parse", "HEAD"), reverted.revertCommit);

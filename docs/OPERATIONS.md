@@ -42,7 +42,11 @@ This is an unauthenticated loopback demo. Reports are shared by users of the loc
 
 ## Phase 5 orchestration
 
-Run npm run dev with local MongoDB. The Express process starts one background polling loop. The submission dialog and Recent reports receive Server-Sent Events at GET /api/events. Each connection receives a fresh metadata snapshot and reconnects automatically. The history view includes the latest 30 reports, older active jobs and the latest repair or revert. Retaining the revert prevents an older repair from becoming eligible for undo again. The browser compares commit IDs across automatic reloads so a server restart alone does not announce a fix. Position 1 means next waiting job, excluding the active job.
+Run npm run dev with local MongoDB. The Express process starts one background polling loop. The submission dialog and Recent reports receive Server-Sent Events at GET /api/events. Each connection receives a fresh metadata snapshot and reconnects automatically.
+
+The browser also fetches `GET /api/reports` after submission and when the tab regains focus, becomes visible or comes back online. It polls every two seconds while a report is pending, the stream is disconnected or a check needs retrying, and every twelve seconds when idle. The endpoint returns the current build ID in `X-AutoFix-Build`. A missed release or undo event can therefore trigger the same draft-safe reload. Polling only reads saved status and never resubmits a report or invokes Codex.
+
+The history view includes the latest 30 reports, older active jobs and the latest repair or revert. Retaining the revert prevents an older repair from becoming eligible for undo again. The browser compares commit IDs across automatic reloads so a server restart alone does not announce a fix. Position 1 means next waiting job, excluding the active job.
 
 - Completed multipart uploads enter validation in arrival order in one local API process. A MongoDB counter assigns each accepted report a unique increasing sequence. The saved report doubles as the durable job. On startup older unnumbered reports are imported in creation order with ID as a tie breaker.
 - A sorted atomic claim selects the oldest waiting report. A partial unique index permits only one Working document. An owner token prevents a stale worker from finishing a reassigned job.
