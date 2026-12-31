@@ -136,3 +136,29 @@ test("source changes while agent runs invalidate proposal", async (t) => {
   assert.equal(outcome.agent.decision, "REJECTED");
   assert.match(outcome.message, /Source changed/);
 });
+test("optional live review cannot authorize an edit for a vague note", async (t) => {
+  const previous = process.env.AUTOFIX_REVIEW_VAGUE;
+  process.env.AUTOFIX_REVIEW_VAGUE = "1";
+  t.after(() => {
+    if (previous === undefined) delete process.env.AUTOFIX_REVIEW_VAGUE;
+    else process.env.AUTOFIX_REVIEW_VAGUE = previous;
+  });
+  const out = await repair({ ...job, description: "This looks wrong" }, noop, {
+    agent: async () => ({
+      model: "fixture",
+      raw: {
+        ...plan,
+        edits: [
+          {
+            target: "checkoutText",
+            before: locations(files).checkoutText.before,
+            after: "#eeeeee",
+          },
+        ],
+      },
+    }),
+  });
+  assert.equal(out.agent.decision, "NEEDS_CLARIFICATION");
+  assert.equal(out.agent.reviewDecision, "PROPOSE_FIX");
+  assert.equal(out.patch, undefined);
+});

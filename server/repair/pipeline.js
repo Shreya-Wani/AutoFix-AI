@@ -104,11 +104,10 @@ export async function repair(
     agent: { decision, durationMs: Date.now() - start, model, ...extra },
   });
   try {
-    if (
-      /^\s*(this looks wrong|wrong|fix it|broken)[.!?\s]*$/i.test(
-        job.description,
-      )
-    )
+    const vague = /^\s*(this looks wrong|wrong|fix it|broken)[.!?\s]*$/i.test(
+      job.description,
+    );
+    if (vague && process.env.AUTOFIX_REVIEW_VAGUE !== "1")
       return outcome(
         "NEEDS_CLARIFICATION",
         "What did you expect to see, and what happened instead?",
@@ -130,6 +129,12 @@ export async function repair(
       "Checking the proposed edits against the source and file policy.",
     );
     const { result, candidate, patch } = validatePatch(files, answer.raw);
+    if (vague && result.decision !== "NEEDS_CLARIFICATION")
+      return outcome(
+        "NEEDS_CLARIFICATION",
+        "What did you expect to see, and what happened instead?",
+        { reviewDecision: result.decision },
+      );
     if (!patch) return outcome(result.decision, result.explanation);
     const latest = await readShop(root);
     if (names.some((name) => latest[name] !== files[name]))

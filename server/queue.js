@@ -22,6 +22,7 @@ const schema = new mongoose.Schema(
     pending: { type: mongoose.Schema.Types.Mixed, select: false },
     agent: {
       decision: String,
+      reviewDecision: String,
       model: String,
       durationMs: Number,
       rootCause: String,
