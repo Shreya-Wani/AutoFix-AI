@@ -1,5 +1,7 @@
 # AI interaction log
 
+[Redacted chat excerpts](CHAT.md) · [Live model reports](evidence/phase8/README.md) · [Video prompts and script](demo/README.md)
+
 | Prompt (summary) | Recommendation | Decision | Reason | Check |
 |---|---|---|---|---|
 | Analyze all four internship pages and plan MERN | Shopping cart with a Node-launched Codex agent | Adopted for planning | Quantity errors are reproducible | Compared with all four required scenarios |
@@ -32,3 +34,7 @@
 | [SAVE10 leaves free shipping on ₹1,890](evidence/phase8/shipping/metrics.json) | Restore the full shipping threshold only | Rejected as incomplete | A separate half-paise rounding defect persisted | Original gate blocked publication. [Replay](evidence/phase8/shipping/replay.txt) reproduced 10 instead of 11 paise. 19/20 passed. |
 | [Resubmitted with the 105-paise counterexample](evidence/phase8/shipping-2/metrics.json) | Divide by 10 before rounding and correct the shipping threshold | Accepted | Both business rules are required | All pricing and browser gates passed. ₹1,890 became ₹1,990. Commit f3e10a8. |
 | Audit and publish the evaluation | Check evidence against Git and verify playback | Adopted | The bundled recorder lacked the FFmpeg null output format, so Edge played all five clips through instead | All five playback checks completed. Fixed spacing between Live and the history link after reviewing screenshots. Final offline, browser, queue, release and evidence checks passed. |
+| Phase 9 · Prepare the final submission | Lead with live outcomes and keep technical instructions in a separate guide | Adopted | The repaired branch needs a specific historical revision to reproduce the defect | Checked the quantity fixture and repair against Git and the recorded totals |
+| Make a 3–5 minute AI demo from actual recordings | Considered synthetic speech, then used timed on-screen explanations and all five clips | Changed | A silent walkthrough preserves the full timeline and works muted. The failed attempt explains why independent tests matter | Compared the script with recorded metrics, inspected sample frames and played all 4,950 frames through Edge in 198 seconds of media time |
+| Include prompts and evidence of development exchanges | Publish selected user prompts and opening response paragraphs | Adopted with redaction | Keep local details, private session metadata and raw transcripts out of Git | Reviewed the export and linked the five live case records separately |
+| Verify before pushing | Rebuild, run all default suites and audit the saved Git evidence | Adopted | Avoid spending more authenticated usage while verifying the recorded claims | Production build and 46 checks passed, including interrupted queue recovery and undo |

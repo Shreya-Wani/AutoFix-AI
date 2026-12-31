@@ -1,100 +1,77 @@
-# AutoFix-AI
+# AutoFix AI
 
-A local MERN demo with a responsive shopping cart and a queue-driven Codex repair pipeline.
+A shopper marks a wrong total on a screenshot. A Node.js worker asks Codex for a small source change, checks the proposed fix against the running cart and publishes a new build only after independent tests pass.
 
-## Local setup
+**[Watch or download the 3:18 demo](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4)** · [Transcript and prompts](docs/demo/README.md) · [Live evidence](docs/evidence/phase8/README.md) · [AI log](docs/AI_LOG.md) · [Submission checklist](docs/SUBMISSION.md)
 
-Use Node.js 24, npm 11, Git and a running MongoDB instance. From the repository root run:
+## What happened in five live reports
 
-    npm ci
-    npm run dev
+| Case | Observed outcome | Local repair commit |
+|---|---|---|
+| Checkout contrast | Label contrast rose from 1.104:1 to 6.703:1 | [fb19aa6](https://github.com/Shreya-Wani/AutoFix-AI/commit/fb19aa6) |
+| Quantity | Two headphones stayed in the cart after reload. The total rose from ₹3,200 to ₹4,700. | [f3ef8cb](https://github.com/Shreya-Wani/AutoFix-AI/commit/f3ef8cb) |
+| “This looks wrong” | Codex asked for clarification. The page stayed unchanged. | None |
+| Shipping, first attempt | A threshold fix missed a rounding defect. A separate replay passed 19 of 20 tests. | Blocked |
+| Shipping, second attempt | Adding the failing 105-paise example led to both corrections. The total reached ₹1,990. | [f3e10a8](https://github.com/Shreya-Wani/AutoFix-AI/commit/f3e10a8) |
 
-Open http://127.0.0.1:5173. Express serves a versioned Vite production build and the API on loopback. The API also listens on port 4100. Restart npm run dev to pick up manual source edits. GET /api/health pings MongoDB. The default URI is mongodb://127.0.0.1:27017/autofix_ai. For a different URI copy server/.env.example to server/.env and edit it locally.
+The signed-in **Codex CLI** (tested with 0.180.0-alpha.5.1) reported **gpt-6.3-astra**. The local CLI default can vary. Three successful reports averaged **14.94 seconds** from Submit to the runner observing the reloaded cart (13.959–16.151 seconds). This excludes time spent preparing reports and investigating the rejected attempt.
 
-## Checks
+**Cost** was unavailable per call. Each of the five live submissions used authenticated account capacity. Check your plan and set applicable spending limits before running live tests. Interrupted jobs can use a second call.
 
-- npm test runs the offline Node agent tests and Vitest cart regressions.
-- npm run build compiles the React client.
-- npm run probe invokes the signed-in Codex executable on PATH. Check codex login status first. This consumes account usage. Configure applicable spending limits before running.
+## Run locally
 
-## Phase 2 experiment
+Use Node.js 24, npm 11, Git with an author name and email configured, and MongoDB running locally. Use Microsoft Edge on Windows or install Chromium with `npx playwright install chromium` after dependency installation. For live repairs, install the Codex CLI on PATH (for example, `npm install -g @openai/codex`) and run `codex login` if needed.
 
-The server-side command uses a synthetic annotated cart image and a deliberately incorrect subtotal function. It passes the source inline to an ephemeral read-only Codex process in a temporary directory, with a 120-second timeout. The ID comes from the image. The backend checks the structured answer against one permitted multiplication expression and evaluates the candidate in memory on three cases. This narrow fixture is not a general code sandbox. No public agent endpoint is exposed.
+```sh
+git clone https://github.com/Shreya-Wani/AutoFix-AI.git
+cd AutoFix-AI
+npm ci
+codex login status
+npm run dev
+```
 
-Observed on Windows with Codex CLI 0.180.0-alpha.5.1 and model gpt-6.3-astra (CLI default). One run took 5.394 seconds and changed the sample result from 500 to 1500. Per-run cost was unavailable. This is a probe duration, not an estimate for a complete repair.
+Open [the cart](http://127.0.0.1:5173) and check [API health](http://127.0.0.1:4100/api/health). The default database is `mongodb://127.0.0.1:27017/autofix_ai`. For overrides, copy [server/.env.example](server/.env.example) to `server/.env`. Restart the server after configuration or manual source changes.
 
-See Phase 7 for the release workflow. See the [AI log](docs/AI_LOG.md).
+**Use synthetic data only.** Reports persist locally and are visible to anyone with access to this unauthenticated instance. Submitting a report can send its marked image, note, page and shop source to Codex. For a walkthrough without model calls, set `AUTOFIX_AGENT=off` before starting and skip CLI setup. Keep one server per checkout and a clean working tree. Successful repairs commit locally and never push automatically.
 
-## Phase 3 shopping cart baseline
+## Reproduce the quantity bug
 
-Start with a fresh browser profile to see headphones, a mouse and a keyboard totalling ₹3,200. Use Shop to add any of four products. Cart quantities (1–99) and coupon state persist under autofix.cart.v1 in local storage. Removing the last item clears the coupon. An empty cart stays empty on reload. Checkout opens a demo review only.
+The default branch has already been repaired. Use a separate clone with full history, a fresh browser profile and an unused local database. Stop any other instance using the same ports. In that clone run `git switch -c demo-quantity 3d1caff`, then `npm ci`. Set `MONGODB_URI=mongodb://127.0.0.1:27017/autofix_quantity_demo` in `server/.env` and run `npm run dev` with live repairs enabled.
 
-The catalog is local to client/shop so the same inputs can be replayed without database fixtures. All amounts use integer paise. SAVE10 takes 10% off the subtotal rounded to the nearest paise, capped at ₹500. Shipping costs ₹100 below ₹2,000 after discounts and is free at or above that threshold. An empty cart pays nothing.
+1. Increase headphones to two. The line reads ₹3,000 but the total stays at ₹3,200.
+2. Select **Report a bug**, draw a rectangle around the total and describe the expected ₹4,700. Review the image and submit.
+3. Follow the job in **Recent reports**. On a verified fix, confirm the reloaded total and retained quantity. Inspect `git show -1`. Responses vary. A failed verification leaves the original build active.
+4. With a clean checkout and idle queue, confirm **Undo Last Fix** to restore the defect with a new revert commit.
 
-To exercise the threshold, keep only the keyboard and speaker. Their ₹2,100 subtotal qualifies for free shipping. SAVE10 reduces the merchandise to ₹1,890, so shipping brings the final amount to ₹1,990.
+## Repair pipeline
 
-Run npm run test:e2e to rebuild and test the production client with Playwright on port 5188. It uses Edge at the standard Windows location or Playwright Chromium (install with npx playwright install chromium if needed). The tests use isolated browser contexts and require local MongoDB on port 27017. Playwright starts a separate API on port 4199 using autofix_phase4_test. The report test removes its own uniquely named fixture. To save visual previews in test-results on Windows, set $env:CART_PREVIEW="1" in PowerShell before running.
+```mermaid
+flowchart TD
+  A[React screenshot and note] --> B[Express validation]
+  B --> C[(MongoDB FIFO queue)]
+  C --> D[Node worker and read-only Codex CLI]
+  D --> E{Allowed structured edit?}
+  E -->|Yes| F[Reproduce defect and build candidate]
+  F --> G{Cart tests and browser checks pass?}
+  E -->|No| H[Keep existing version and explain]
+  G -->|No| H
+  G -->|Yes| I[Local Git commit and publish verified build]
+  I --> J[Version event triggers browser reload]
+```
 
-Keep tests outside client/shop. This baseline intentionally contains no planted defects.
+[Operations guide](docs/OPERATIONS.md) covers business rules, HTTP endpoints, leases, sandbox limits, publication and undo. [Design decisions and limitations](docs/DECISIONS.md) explains the trade-offs.
 
-## Phase 4 reporting
+## Verification
 
-On Cart or Shop choose **Report a bug**. Draw a freehand mark or rectangle. Undo removes one stroke and Clear removes all. For a tall page choose Enlarge screenshot, use Scroll to move around on touch screens, then resume drawing. Add a description (1–1000 characters) and review the screenshot for private content before submitting. The app captures the rendered storefront, excluding the reporting controls and dialogs. It does not capture browser chrome or other apps.
+Run from the repository root with development dependencies installed. The following checks require no model calls under default settings. Browser and integration suites need local MongoDB and a browser. The evidence audit needs full Git history.
 
-The history icon opens the latest 30 reports. Expand one to read the saved description, timestamp, ID and annotated image. Reports now enter the Phase 5 queue automatically. A failed submission keeps the draft open. If a request times out, check history before retrying because the server may already have saved it.
+```sh
+npm test
+npm run build
+npm run test:e2e
+npm run test:queue
+npm run test:release
+node --test tests/evidence.mjs
+```
 
-- POST /api/reports accepts multipart page, description and screenshot fields with X-AutoFix set to report. The client requires a mark. The API validates the image and fields but cannot determine whether the mark is meaningful.
-- GET /api/reports returns recent metadata. GET /api/reports/:id/screenshot returns the PNG.
-- The API decodes and re-encodes PNGs (5 MiB limit, up to 4096 pixels per side and 6 million pixels). MongoDB stores the flattened annotated image as binary alongside the note in bugreports. The server assigns the ID, timestamps and status. Phase 6 connects this queue to Codex by default.
-
-This is an unauthenticated loopback demo. Reports are shared by users of the local instance and retained in MongoDB. Keep it local and use test data only.
-
-## Phase 5 orchestration
-
-Run npm run dev with local MongoDB. The Express process starts one background polling loop. The submission dialog and Recent reports receive Server-Sent Events at GET /api/events. Each connection receives a fresh metadata snapshot and reconnects automatically. The history view shows the latest 30 reports plus older active jobs. Position 1 means next waiting job, excluding the active job.
-
-- Completed multipart uploads enter validation in arrival order in one local API process. A MongoDB counter assigns each accepted report a unique increasing sequence. The saved report doubles as the durable job. On startup older unnumbered reports are imported in creation order with ID as a tie breaker.
-- A sorted atomic claim selects the oldest waiting report. A partial unique index permits only one Working document. An owner token prevents a stale worker from finishing a reassigned job.
-- The worker checks the stored screenshot and description. It then runs the Phase 6 proposal stage unless disabled. A proposal alone leaves the report Not Fixed.
-- A 15-second lease renews every five seconds. On expiry, an interrupted check retries once at its original sequence. A second interruption ends as Not Fixed. Transition timestamps and messages stay in MongoDB. This retry policy is for read-only checks. The release worker reconciles pending Git changes before retry.
-- The app targets a single local API, not multiple distributed servers. Clients receive current state plus persisted transitions, so a fast Working step is still visible in history.
-
-Run npm run test:queue with MongoDB listening on localhost:27017. It exercises competing workers, terminates a test child mid-job and waits for actual lease expiry in a randomly named test database. Run npm test and npm run test:e2e for offline and full-stack regressions.
-
-## Phase 6 candidate generation
-
-**Account usage**. By default, submitting a report can send its annotated image, page, note and two shop source files to the signed-in Codex CLI. Use only test data. Run codex login status and configure applicable account spending limits first. To prevent agent calls, set AUTOFIX_AGENT=off in server/.env and restart the server. Playwright sets this automatically. Interrupted jobs may use a second invocation under the lease retry policy.
-
-The worker checks the evidence, handles simple ambiguous notes locally, then passes the pricing rules, cart.js, shop.css and exact editable expressions to Codex. A short report such as “This looks wrong” returns a clarification question without a model call. Other reports can produce PROPOSE_FIX, NEEDS_CLARIFICATION or NO_DEFECT_FOUND. Recent reports shows the outcome and agent timing when available.
-
-- The backend starts an ephemeral CLI process in a fresh temporary directory with a restricted environment and a 120-second timeout. It requests read-only sandboxing, disables shell tools, web search, subagents, plugins, apps and computer use, and does not load user config. This relies on the installed CLI and OS sandbox, not a dedicated VM.
-- The note and screenshot are untrusted. Instructions in the prompt are backed by a strict JSON schema and independent checks. The model has no choice of output path. The server accepts at most three distinct changes to subtotal, discount, shipping, net, total or the checkout text and background colours. Other UI defects are outside this phase.
-- Acorn parses arithmetic edits without running generated code. The server checks allowed syntax, source matches, target ranges, colour values and stale files. It stages the two files temporarily and removes the workspace. MongoDB retains the edits and SHA-256 hashes of the source versions. Neither the public reports endpoint nor the event stream includes raw patches.
-- Valid syntax does not establish correct behaviour. Only the Phase 7 release service can promote a candidate and mark it Fixed.
-
-Run npm run test:repair:live explicitly for a real account-backed integration test with local MongoDB. It creates an isolated subtotal defect, uses a synthetic annotated cart and compares the generated expression with the known baseline. Two measured candidate runs took 6.180 s and 7.565 s. The second reported gpt-6.3-astra. The CLI provided no per-run cost. These times exclude release checks.
-
-## Phase 7 verification, publishing and undo
-
-Run npm run dev from a clean Git checkout with a configured Git author, npm development dependencies, MongoDB and a working Playwright browser. Use Edge on Windows or install Chromium with npx playwright install chromium. The worker makes local commits automatically. It never pushes those commits remotely. Use test data and only run one server per repository.
-
-1. On startup, the server builds the current local client under runtime/builds. For a manual demo, commit one planted defect **before** starting the server. Manual edits do not hot reload. The original clean cart has no intentional bug.
-2. After Codex proposes a repair, the server checks source hashes and allowed expressions again. It must reproduce a pricing or contrast failure matching the proposed category on the served build.
-3. It builds a separate candidate, runs the 20 cart regressions against the candidate source and checks the actual bundle in headless Edge or Chromium. Browser probes cover the initial basket, quantity, discount, post-discount shipping, free-shipping threshold, cap, single item, checkout dialog and 4.5:1 text contrast. Changes outside this coverage cannot be reliably diagnosed. Any failing candidate check blocks release.
-4. The server checks Git HEAD and cleanliness again, writes only the approved cart.js or shop.css edits and commits those paths with the report ID. The verified bundle becomes active and the report records the commit and before/after measurements. A version event reloads the browser and preserves cart state.
-5. Use **Undo Last Fix** in the notification or Recent reports. Confirm to restore the previous behaviour, including the original defect. POST /api/fixes/undo requires the latest fix hash and the undo header. It rejects a busy queue, dirty tree, stale commit or unexpected paths. It rebuilds the parent and compares its browser measurements with the pre-repair baseline before git revert creates a history-preserving commit. This is single-level undo at HEAD.
-6. A pending record lets startup reconcile a matching Git commit with MongoDB if the final database update was interrupted. Mismatched history or an interrupted partial file write may require manual Git review. Use the local demo with a single trusted developer. Old build directories remain under ignored runtime/builds for open tabs.
-
-### Repeatable release test
-
-Run npm run test:release. This uses a disposable Git repository and separate local MongoDB database. The test rejects a deliberately incorrect proposal, submits a real annotated report in Edge, verifies the commit and automatic reload, simulates an interrupted database update and exercises undo. By default it supplies deterministic model responses. For a real Codex proposal, run in PowerShell:
-
-    $env:AUTOFIX_LIVE_RELEASE='1'
-    npm run test:release
-    Remove-Item Env:AUTOFIX_LIVE_RELEASE
-
-The live option uses authenticated account capacity. The initial wrong proposal remains a test double. In the measured live run gpt-6.3-astra proposed the correction in 6.381 seconds. The complete test including rejection and undo took about 29 seconds. No per-call cost was reported. These disposable commits are separate from final demonstration history.
-
-## Phase 8 live evidence
-
-[Four mandatory cases, recordings, patches and measured times](docs/evidence/phase8/README.md). Five real Codex submissions produced three verified repair commits, one clarification request and one incomplete patch rejected by the regression suite. Successful repairs averaged 14.94 seconds from submission to the observed reloaded cart. Run `node --test tests/evidence.mjs` with full Git history to audit the saved results offline.
+The release suite uses deterministic proposals by default. The [recorded evaluation](docs/evidence/phase8/README.md) used real Codex. The optional `npm run probe` and `npm run test:repair:live` also consume account usage.
