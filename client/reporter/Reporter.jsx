@@ -162,19 +162,45 @@ export default function Reporter({ page }) {
 }
 
 function Progress({ report }) {
+  const agent = report.agent?.decision ? report.agent : null;
+  const labels = {
+    PROPOSE_FIX: "Candidate patch",
+    NEEDS_CLARIFICATION: "More detail needed",
+    NO_DEFECT_FOUND: "No defect identified",
+    FAILED: "Agent failed",
+    REJECTED: "Patch rejected",
+    TIMEOUT: "Time limit reached",
+  };
   return (
     <div className="progress" aria-live="polite">
       <strong>
         {report.status}
         {report.position ? " · Queue position " + report.position : ""}
       </strong>
+      {agent && (
+        <div className="agent-result">
+          <b>{labels[agent.decision]}</b>
+          {agent.rootCause && <p>{agent.rootCause}</p>}
+          {agent.explanation && <p>{agent.explanation}</p>}
+          {agent.targets?.length > 0 && (
+            <p>Proposed edits · {agent.targets.join(", ")}</p>
+          )}
+          {agent.model && (
+            <small>
+              {agent.model} · {(agent.durationMs / 1000).toFixed(1)} s
+            </small>
+          )}
+        </div>
+      )}
       <p>{report.message}</p>
       <ol>
-        {report.events?.map((event, i) => (
-          <li key={i} title={event.message}>
-            {event.status}
-          </li>
-        ))}
+        {report.events
+          ?.filter((e, i, a) => e.status !== a[i - 1]?.status)
+          .map((event, i) => (
+            <li key={i} title={event.message}>
+              {event.status}
+            </li>
+          ))}
       </ol>
     </div>
   );

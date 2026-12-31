@@ -162,7 +162,8 @@ export default function Editor({ image, page, done, cancel, busy, setBusy }) {
           ? strokes.length +
             (strokes.length === 1 ? " annotation." : " annotations.")
           : "Draw or box the problem above."}{" "}
-        Review the image before sending.
+        Codex may receive this image, note and shop code. Remove private
+        information before sending.
       </div>
       <label htmlFor="note">
         What went wrong?<span>{note.length}/1000</span>

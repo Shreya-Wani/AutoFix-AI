@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { repair } from "./repair/pipeline.js";
 
 const schema = new mongoose.Schema(
   {
@@ -14,6 +15,15 @@ const schema = new mongoose.Schema(
       default: "Waiting",
     },
     sequence: Number,
+    agent: {
+      decision: String,
+      model: String,
+      durationMs: Number,
+      rootCause: String,
+      explanation: String,
+      targets: { type: [String], default: undefined },
+    },
+    patch: { type: mongoose.Schema.Types.Mixed, select: false },
     attempts: { type: Number, default: 0 },
     owner: String,
     leaseUntil: Date,
@@ -75,7 +85,7 @@ export function enqueue(data) {
 export async function snapshot() {
   const rows = await Report.find()
     .sort({ sequence: -1 })
-    .select("-owner -leaseUntil -screenshot")
+    .select("-owner -leaseUntil -screenshot -patch")
     .lean();
   let position = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
@@ -85,13 +95,15 @@ export async function snapshot() {
   }
   return rows.filter((row, i) => i < 30 || row.status !== "Not Fixed");
 }
-export async function inspect(job) {
+export async function inspect(job, progress) {
   if (!job.description?.trim() || !job.screenshot?.length)
     return "Missing report evidence.";
   await sharp(Buffer.from(job.screenshot), {
     limitInputPixels: 6000000,
   }).stats();
-  return "Screenshot checked. The repair agent is not connected yet. No code changed.";
+  if (process.env.AUTOFIX_AGENT === "off")
+    return "Screenshot checked. Repair agent disabled. No code changed.";
+  return repair(job, progress);
 }
 const leaseMs = 15000;
 export async function runOne(publish, processJob = inspect) {
@@ -147,14 +159,30 @@ export async function runOne(publish, processJob = inspect) {
   );
   try {
     await publish();
-    let reason;
+    let reason, agent, patch;
     try {
-      reason = await processJob(job);
+      const progress = async (message) => {
+        const update = await Report.updateOne(claim, {
+          $set: { message },
+          $push: { events: event("Working", message) },
+        });
+        if (!update.matchedCount) throw Error("Lost job ownership");
+        await publish();
+      };
+      const result = await processJob(job, progress);
+      if (typeof result === "string") reason = result;
+      else ({ message: reason, agent, patch } = result);
     } catch {
       reason = "Evidence check failed. No repair verified.";
     }
     const finished = await Report.updateOne(claim, {
-      $set: { status: "Not Fixed", message: reason, completedAt: new Date() },
+      $set: {
+        status: "Not Fixed",
+        message: reason,
+        agent,
+        patch,
+        completedAt: new Date(),
+      },
       $unset: { owner: 1, leaseUntil: 1 },
       $push: { events: event("Not Fixed", reason) },
     });

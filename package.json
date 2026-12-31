@@ -14,7 +14,8 @@
     "probe": "node server/probe.js",
     "test:e2e": "playwright test",
     "pretest:e2e": "npm run build",
-    "test:queue": "node --test tests/queue.integration.mjs"
+    "test:queue": "node --test tests/queue.integration.mjs",
+    "test:repair:live": "node --test tests/repair.live.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

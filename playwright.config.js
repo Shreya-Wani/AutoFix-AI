@@ -14,6 +14,7 @@ module.exports = defineConfig({
       command: "node server/index.js",
       env: {
         PORT: "4199",
+        AUTOFIX_AGENT: "off",
         MONGODB_URI: "mongodb://127.0.0.1:27017/autofix_phase4_test",
       },
       url: "http://127.0.0.1:4199/api/health",

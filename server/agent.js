@@ -28,18 +28,48 @@ export function validate(result) {
 }
 export function run(exe, args, cwd, input, timeout) {
   return new Promise((resolve, reject) => {
+    const allowed = new Set([
+      "PATH",
+      "PATHEXT",
+      "SYSTEMROOT",
+      "WINDIR",
+      "COMSPEC",
+      "TEMP",
+      "TMP",
+      "HOME",
+      "USERPROFILE",
+      "LOCALAPPDATA",
+      "APPDATA",
+      "PROGRAMDATA",
+      "PROGRAMFILES",
+      "PROGRAMFILES(X86)",
+      "CODEX_HOME",
+      "LANG",
+      "SYSTEMDRIVE",
+      "USERNAME",
+      "HOMEDRIVE",
+      "HOMEPATH",
+    ]);
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) =>
+        allowed.has(key.toUpperCase()),
+      ),
+    );
     const p = spawn(exe, args, {
+      env,
       cwd,
       windowsHide: true,
       stdio: ["pipe", "ignore", "pipe"],
     });
-    let error = "",
+    let header = "",
+      error = "",
       expired = false;
     const timer = setTimeout(() => {
       expired = true;
       p.kill();
     }, timeout);
     p.stderr.on("data", (chunk) => {
+      if (header.length < 4096) header = (header + chunk).slice(0, 4096);
       error = (error + chunk).slice(-12000);
     });
     p.stdin.on("error", () => {});
@@ -62,7 +92,7 @@ export function run(exe, args, cwd, input, timeout) {
               ).slice(0, 220),
           ),
         );
-      resolve(error.match(/^model: (.+)$/m)?.[1] ?? "unreported");
+      resolve(header.match(/^model: ([A-Za-z0-9_.-]+)/m)?.[1] ?? "unreported");
     });
     p.stdin.end(input);
   });
@@ -131,4 +161,3 @@ export async function probe() {
     await rm(cwd, { recursive: true, force: true });
   }
 }
-
