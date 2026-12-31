@@ -17,7 +17,7 @@ Accepting any reduction in failing tests would allow the incomplete shipping pro
 
 ## What changed after the demo?
 
-At 02:59 the video proposes making failures easier to diagnose. The [reporting update](https://github.com/Shreya-Wani/AutoFix-AI/commit/8d08e58) now lists failed cart tests, including the 105-paise case, and distinguishes an incomplete test run from a rejected candidate. Report details only claim that all checks passed when no failures remain. The video records the earlier behavior.
+The original silent cut proposed making failures easier to diagnose. The narrated version explains the change at 02:56. The [reporting update](https://github.com/Shreya-Wani/AutoFix-AI/commit/8d08e58) now lists failed cart tests, including the 105-paise case, and distinguishes an incomplete test run from a rejected candidate. Report details only claim that all checks passed when no failures remain. The browser footage preserves the original behavior.
 
 Two pricing defects can still block each other because quantity, discounts, shipping and totals share inputs. The first shipping proposal fixed the displayed threshold while leaving rounding wrong. Accepting a smaller failure count would have published that incomplete repair. We require every cart test to pass for a cart change and allow an unchanged, independent contrast failure to remain visible.
 

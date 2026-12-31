@@ -1,75 +1,57 @@
-# AutoFix AI · Production notes
+# AutoFix AI · Narrated demonstration
 
-Codex wrote the script, directed Playwright in Edge and assembled the five original [browser recordings](../evidence/phase8/README.md) with Python, Pillow and FFmpeg. The on-screen narration carries the explanation without audio. All clips play at recorded speed, with a brief hold on the final frame. The numbers on each title identify the assignment cases.
+[Download the 3:18 video](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4) · [Captions](AutoFix-AI.srt) · [Original browser recordings](../evidence/phase8/README.md)
 
-## Prompts
+Codex directed [Playwright in Edge](../../tests/scenario.live.mjs), wrote the script and assembled the footage with Python, Pillow and FFmpeg. OpenAI Sound generated the English narration using one VoiceCaster voice throughout. The production uses real local application sessions, with explanatory cards and brief holds on final frames. The main quantity case is continuous. The checkout, shipping and retry clips omit 6, 5 and 8 seconds of waiting respectively. Each is labeled on screen. No user actions or results were synthesized.
+
+The [Phase 8 measurements](../evidence/phase8/README.md) cover three published repairs, a clarification and a rejected attempt. The video explains Undo Last Fix with a card. The [release test](../../tests/release.integration.mjs) exercises the actual undo. The isolated diagnostic replay is labeled separately from the live sessions.
+
+## Production prompts
 
 > Let's start Phase 8 now. Run all four mandatory internship scenarios through the actual application with real Codex, capture evidence and execution metrics, maintain the AI log and Git history, and push to GitHub after verification.
 
 > Let's start Phase 9 now. Complete the professional README, documentation, AI log and 3–5 minute AI-generated demo video using our real recordings. Prepare the final submission checklist and push everything to GitHub after verification.
 
-The recording instructions appear in [the live runner](../../tests/scenario.live.mjs). Each submitted bug description and model response is preserved with its case metrics. The following script is the complete screen text, apart from navigation labels and the application itself.
+> Let's start Phase 11 now. Create the final 3–5 minute demo video with professional AI voice-over using our real recordings, cover all PDF requirements, update the AI log and push everything to GitHub after verification.
 
-## 00:00 · MERN shopping cart / Can a cart fix its own total?
+Each Sound request used this direction with the corresponding timed transcript below. The caption file gives absolute cue times.
 
-- **Report the symptom**  A shopper circles a wrong amount and describes the expected price.
-- **Give Codex a narrow task**  The agent sees the marked screenshot, the note and selected cart code.
-- **Check the result in a browser**  Five real reports produced three fixes, one clarification and one rejected patch.
+> Professional product walkthrough, conversational and composed, close studio microphone, dry solo narration. Clear articulation with thoughtful pauses, steady volume and natural sentence endings.
 
-## 00:14 · Architecture / Who decides what ships?
+## Voice-over transcript
 
-- **React → Express → MongoDB**  Express validates the PNG and note. A single Node worker claims the oldest report.
-- **Codex CLI → structured proposal**  A read-only agent can suggest edits. The server checks each target and expression.
-- **Tests → Git → browser**  A passing build earns a local commit. Server-sent events tell React to reload.
+### 00:00 · The cart and the repair pipeline
 
-## 00:31 · Case 02 / Two headphones, one missing price
+What happens when a shopper adds a second pair of headphones, but the total stays the same? With AutoFix A I, the shopper marks the problem on screen. Codex proposes a change to the actual source code. React captures the cart. Express checks the image and note, and a Node worker takes the oldest report from Mongo D B. The agent has read-only access. The server decides whether to accept the edit, commit it in Git, and reload the page.
 
-- 00:31  Watch the headphones. The line reaches ₹3,000, but the basket stays at ₹3,200.
-- 00:36  Report a bug captures the cart. The rectangle marks the mismatch for Codex.
-- 00:41  The report asks for ₹4,700. The worker checks the running build for a pricing failure.
-- 00:46  The proposed subtotal now multiplies each price by its quantity.
-- 00:51  The candidate must pass 20 cart tests and browser checks before publication.
-- 00:55  After reload, two headphones remain. The total is ₹4,700.   /   f3ef8cb
+### 00:31 · Quantity · full loop
 
-## 00:58 · Case 01 / A checkout label that disappears
+Watch the headphones. The line doubles to three thousand rupees, but the total barely reacts. I select Report a Bug, draw a box around the total, and type what I expected. The worker sends that evidence to Codex. The subtotal formula was counting each product only once. The proposed fix multiplies each price by its quantity. After verification, the cart reloads with both pairs still selected.
 
-- 00:58  The checkout button has a label, but its text nearly matches the background.
-- 01:04  The marked image identifies the button. The note asks for readable text.
-- 01:10  The browser measures a contrast ratio of 1.104 to 1. The minimum here is 4.5 to 1.
-- 01:16  Codex proposes white text. The browser checks the rendered colors again.
-- 01:21  The published label reaches 6.703 to 1. Pricing tests still pass.   /   fb19aa6
+### 00:58 · Verification and Undo Last Fix
 
-## 01:26 · Case 03 / When the evidence is ambiguous
+Here's the arithmetic. Three thousand for the headphones, five hundred for the mouse, and twelve hundred for the keyboard. That's forty-seven hundred rupees. Each repair gets its own commit, so Undo Last Fix can restore the previous build without erasing history.
 
-- 01:26  The mouse costs ₹500. The report says only “This looks wrong”.
-- 01:31  For this evaluation, even a vague note goes to Codex. The server still blocks edits.
-- 01:36  Codex asks for clarification. No patch, commit or reload follows.
+### 01:14 · Checkout contrast
 
-## 01:41 · Case 04A / A plausible patch fails verification
+Now look at the purple checkout button. Its label is almost the same color as the background. The browser measures the contrast before and after the edit. Our minimum is four and a half to one. Changing the text to white raises that ratio to six point seven to one. You can read the label again.
 
-- 01:41  SAVE10 brings ₹2,100 down to ₹1,890. That falls below the free shipping threshold.
-- 01:47  Shipping should add ₹100. The first report describes this visible error.
-- 01:53  Codex corrects the threshold. A second defect is still hiding in the discount.
-- 01:59  The regression suite blocks publication. The old build stays active.
-- 02:04  Recent reports shows the failure. Git stays at f2728b9.
+### 01:36 · Ambiguous report
 
-## 02:07 · Isolated replay / Why did one test fail?
+What if the shopper just says, this looks wrong? The highlighted mouse really does cost five hundred rupees. Codex asks for clarification. The server also blocks edits for that vague report, so the cart stays exactly as it was.
 
-- **Replay the rejected patch**  A separate copy passed 19 of 20 tests. The app itself only reported the failed gate.
-- **Try a subtotal of 105 paise**  105 × (1 − 0.90) evaluates to 10.499999999999998. Rounding gives 10 paise.
-- **Give the agent a counterexample**  Ten percent should round to 11 paise. The next report includes that exact input.
+### 01:51 · Rejected shipping patch
 
-## 02:24 · Case 04B / Retry with the failing example
+Here's the harder case. A discount brings the order below the free shipping threshold. Codex corrects the shipping rule. That would fix this basket, but a second problem survives in the discount calculation. The regression tests catch it. The report says not fixed, and the server keeps the previous version running.
 
-- 02:24  Start from the same broken revision. The previous attempt changed no source files.
-- 02:31  The new report includes both expected shipping and the 105-paise example.
-- 02:38  Now Codex proposes two edits. It checks shipping after the discount…
-- 02:44  …and divides by ten before rounding. For 105 paise, that gives exactly 10.5.
-- 02:50  All 20 tests pass. The browser checks the candidate and the server commits it.
-- 02:55  ₹1,890 plus ₹100 shipping gives ₹1,990 after reload.   /   f3e10a8
+### 02:12 · Diagnosing the rounding error
 
-## 02:59 · Engineering choices / Keep unverified edits off the page
+Replaying the rejected patch revealed one failing test out of twenty. The key was a tiny subtotal of one hundred and five paise. Ten percent should round to eleven paise. Floating point arithmetic put the result just below ten and a half, so it rounded down instead.
 
-- **Decision   /   Build a separate candidate**  Hot reload would show a proposed edit before the tests could reject it.
-- **Trade-off   /   Extra build time**  The three successful reports averaged 14.94 seconds from submission to reload.
-- **Next   /   Make failed tests easier to act on**  Show a safe failing input in the report so the next attempt needs no manual replay.
+### 02:29 · Retry with a counterexample
+
+For the second attempt, I add that exact example to the report, alongside the missing shipping charge. This time, Codex corrects both expressions. Dividing by ten gives exactly ten and a half before rounding. All twenty cart tests pass. The server checks the new build in a browser before publishing it. After reload, a hundred rupees for shipping brings the total to nineteen hundred and ninety rupees.
+
+### 02:56 · Engineering decision and next steps
+
+I chose an isolated build over immediate hot reload because I didn't want shoppers to see an untested change. The three successful repairs averaged about fifteen seconds. Since recording, I've added the names of failing tests to the report. With more time, I'd test more prices around each discount and shipping boundary, and add automatic expiry for screenshots.

@@ -1,0 +1,149 @@
+1
+00:00:00,400 --> 00:00:06,200
+What happens when a shopper adds a second pair of
+headphones, but the total stays the same?
+
+2
+00:00:06,600 --> 00:00:13,600
+With AutoFix A I, the shopper marks the problem on
+screen. Codex proposes a change to the actual source
+code.
+
+3
+00:00:14,200 --> 00:00:22,100
+React captures the cart. Express checks the image and
+note, and a Node worker takes the oldest report from
+Mongo D B.
+
+4
+00:00:22,600 --> 00:00:30,400
+The agent has read-only access. The server decides
+whether to accept the edit, commit it in Git, and
+reload the page.
+
+5
+00:00:31,300 --> 00:00:36,600
+Watch the headphones. The line doubles to three
+thousand rupees, but the total barely reacts.
+
+6
+00:00:37,000 --> 00:00:43,300
+I select Report a Bug, draw a box around the total,
+and type what I expected.
+
+7
+00:00:43,700 --> 00:00:50,200
+The worker sends that evidence to Codex. The subtotal
+formula was counting each product only once.
+
+8
+00:00:50,600 --> 00:00:57,500
+The proposed fix multiplies each price by its
+quantity. After verification, the cart reloads with
+both pairs still selected.
+
+9
+00:00:58,300 --> 00:01:05,300
+Here's the arithmetic. Three thousand for the
+headphones, five hundred for the mouse, and twelve
+hundred for the keyboard.
+
+10
+00:01:05,600 --> 00:01:13,600
+That's forty-seven hundred rupees. Each repair gets
+its own commit, so Undo Last Fix can restore the
+previous build without erasing history.
+
+11
+00:01:14,300 --> 00:01:20,500
+Now look at the purple checkout button. Its label is
+almost the same color as the background.
+
+12
+00:01:20,900 --> 00:01:27,600
+The browser measures the contrast before and after
+the edit. Our minimum is four and a half to one.
+
+13
+00:01:28,000 --> 00:01:35,400
+Changing the text to white raises that ratio to six
+point seven to one. You can read the label again.
+
+14
+00:01:36,300 --> 00:01:42,500
+What if the shopper just says, this looks wrong? The
+highlighted mouse really does cost five hundred
+rupees.
+
+15
+00:01:42,900 --> 00:01:50,500
+Codex asks for clarification. The server also blocks
+edits for that vague report, so the cart stays
+exactly as it was.
+
+16
+00:01:51,300 --> 00:01:57,000
+Here's the harder case. A discount brings the order
+below the free shipping threshold.
+
+17
+00:01:57,400 --> 00:02:04,100
+Codex corrects the shipping rule. That would fix this
+basket, but a second problem survives in the discount
+calculation.
+
+18
+00:02:04,500 --> 00:02:11,400
+The regression tests catch it. The report says not
+fixed, and the server keeps the previous version
+running.
+
+19
+00:02:12,300 --> 00:02:19,800
+Replaying the rejected patch revealed one failing
+test out of twenty. The key was a tiny subtotal of
+one hundred and five paise.
+
+20
+00:02:20,000 --> 00:02:28,500
+Ten percent should round to eleven paise. Floating
+point arithmetic put the result just below ten and a
+half, so it rounded down instead.
+
+21
+00:02:29,300 --> 00:02:35,700
+For the second attempt, I add that exact example to
+the report, alongside the missing shipping charge.
+
+22
+00:02:36,100 --> 00:02:42,800
+This time, Codex corrects both expressions. Dividing
+by ten gives exactly ten and a half before rounding.
+
+23
+00:02:43,200 --> 00:02:49,200
+All twenty cart tests pass. The server checks the new
+build in a browser before publishing it.
+
+24
+00:02:49,600 --> 00:02:55,600
+After reload, a hundred rupees for shipping brings
+the total to nineteen hundred and ninety rupees.
+
+25
+00:02:56,300 --> 00:03:03,000
+I chose an isolated build over immediate hot reload
+because I didn't want shoppers to see an untested
+change.
+
+26
+00:03:03,400 --> 00:03:10,400
+The three successful repairs averaged about fifteen
+seconds. Since recording, I've added the names of
+failing tests to the report.
+
+27
+00:03:10,800 --> 00:03:17,500
+With more time, I'd test more prices around each
+discount and shipping boundary, and add automatic
+expiry for screenshots.

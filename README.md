@@ -2,7 +2,7 @@
 
 A shopper marks a wrong total on a screenshot. A Node.js worker asks Codex for a small source change, checks the proposed fix against the running cart and publishes a new build only after independent tests pass.
 
-**[Watch or download the 3:18 demo](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4)** · [Transcript and prompts](docs/demo/README.md) · [Live evidence](docs/evidence/phase8/README.md) · [AI log](docs/AI_LOG.md) · [Submission checklist](docs/SUBMISSION.md)
+**[Watch or download the narrated 3:18 demo](https://raw.githubusercontent.com/Shreya-Wani/AutoFix-AI/main/docs/demo/AutoFix-AI.mp4)** · [Transcript and prompts](docs/demo/README.md) · [Live evidence](docs/evidence/phase8/README.md) · [AI log](docs/AI_LOG.md) · [Submission checklist](docs/SUBMISSION.md)
 
 ## What happened in five live reports
 
