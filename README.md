@@ -94,3 +94,7 @@ Run npm run test:release. This uses a disposable Git repository and separate loc
     Remove-Item Env:AUTOFIX_LIVE_RELEASE
 
 The live option uses authenticated account capacity. The initial wrong proposal remains a test double. In the measured live run gpt-6.3-astra proposed the correction in 6.381 seconds. The complete test including rejection and undo took about 29 seconds. No per-call cost was reported. These disposable commits are separate from final demonstration history.
+
+## Phase 8 live evidence
+
+[Four mandatory cases, recordings, patches and measured times](docs/evidence/phase8/README.md). Five real Codex submissions produced three verified repair commits, one clarification request and one incomplete patch rejected by the regression suite. Successful repairs averaged 14.94 seconds from submission to the observed reloaded cart. Run `node --test tests/evidence.mjs` with full Git history to audit the saved results offline.
