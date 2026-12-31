@@ -4,7 +4,7 @@ Start with the [setup instructions](../README.md). Commands run from the reposit
 
 ## Phase 10 usage policy
 
-See [configuration and billing scope](../README.md#codex-usage-and-cost-controls). All current live entry points call `runCodex` in `server/agent.js`. Before spawning the CLI, `server/usage.js` uses a single atomic MongoDB update to check both windows using database time and append a unique reservation only if both have room. A majority-acknowledged result must contain the new reservation before the child process starts. An uncertain write can therefore consume a slot without launching a child. This conservative choice protects the cap across crashes. No background reset job is required.
+See [configuration and billing scope](#codex-usage-and-cost-controls). All current live entry points call `runCodex` in `server/agent.js`. Before spawning the CLI, `server/usage.js` uses a single atomic MongoDB update to check both windows using database time and append a unique reservation only if both have room. A majority-acknowledged result must contain the new reservation before the child process starts. An uncertain write can therefore consume a slot without launching a child. This conservative choice protects the cap across crashes. No background reset job is required.
 
 Use `npm run test:usage` with local MongoDB to exercise contention, cross-process persistence, failed launches, blocked reports and expiry with synthetic callbacks in an isolated database. Use `GET /api/usage` for aggregate monitoring. A 503 means the policy could not be evaluated. Check the usage URI, database connectivity and environment values before submitting again. Reports and usage counters have separate database configuration.
 
@@ -85,3 +85,66 @@ Run npm run test:release. This uses a disposable Git repository and separate loc
     Remove-Item Env:AUTOFIX_LIVE_RELEASE
 
 The live option uses authenticated account capacity. The initial wrong proposal remains a test double. In the measured live run gpt-6.3-astra proposed the correction in 6.381 seconds. The complete test including rejection and undo took about 29 seconds. No per-call cost was reported. These disposable commits are separate from final demonstration history.
+
+## Codex usage and cost controls
+
+The app allows **5 Codex launches per rolling hour and 10 per rolling 24 hours** by default. Both limits apply at once. A run at 14:20 leaves the hourly window at 15:20 and the daily window at 14:20 the next day. There is no midnight reset.
+
+Open [local usage](http://127.0.0.1:4100/api/usage) to inspect the policy. The read-only endpoint returns whether runs are enabled, the lifetime reservation count and each window's limit, used count, remaining allowance and next available UTC time when full. When both windows are full, wait for the later time. A disabled policy must be re-enabled before any launch.
+
+To change the defaults, edit `server/.env` and restart the server. Environment variables supplied by the shell take precedence.
+
+```dotenv
+AUTOFIX_AGENT=on
+AUTOFIX_MAX_HOURLY_RUNS=5
+AUTOFIX_MAX_DAILY_RUNS=10
+AUTOFIX_USAGE_URI=mongodb://127.0.0.1:27017/autofix_ai
+```
+
+- Set either limit to `0` or set `AUTOFIX_AGENT=off` to block new launches. Existing processes retain their 120-second timeout. Limits accept whole numbers from 0 to 9999 without leading zeros. Invalid settings or a failed MongoDB check block the launch.
+- Repairs, retries, the CLI probe and live evaluations share the same ledger. Keep the same usage URI and limits across processes. The usage database is independent of `MONGODB_URI` so changing report databases does not reset the allowance. Configure both URIs if using a different MongoDB host.
+- Each attempt reserves a slot before starting the CLI. Failed launches, timeouts, interrupted runs and rejected patches still count. Local clarification without Codex, blocked requests, usage lookups and simulated responses consume no slots.
+- When blocked, the report remains **Not Fixed** with a reason and, for exhausted quotas, a retry time. Submit a new report when capacity returns. No automatic billing or deferred launch occurs on expiry.
+- MongoDB stores a cumulative counter and recent reservation IDs, kinds and timestamps in `codex_usage`. Expired entries are ignored on reads and pruned during reservation checks. The ledger does not store screenshots, prompts, credentials or model output. Tracking starts with Phase 10. It excludes earlier runs and independent Codex sessions.
+
+**Billing boundary.** These limits bound invocation counts. Token use and charges can vary per invocation. They cannot enforce a currency budget or control subscription charges. Check the account's spending settings and automatic reload separately. No billing settings are changed by this app.
+
+
+## Reproduce the quantity bug
+
+The default branch has already been repaired. Use a separate clone with full history, a fresh browser profile and an unused report database. Stop any other instance using the same ports. Start from current main and replay only the planted defect so the Phase 10 usage limits stay active.
+
+```sh
+git switch -c demo-quantity
+git cherry-pick 3d1caff
+npm ci
+```
+
+Set `MONGODB_URI=mongodb://127.0.0.1:27017/autofix_quantity_demo` in `server/.env` and run `npm run dev` with live repairs enabled.
+
+1. Increase headphones to two. The line reads ₹3,000 but the total stays at ₹3,200.
+2. Select **Report a bug**, draw a rectangle around the total and describe the expected ₹4,700. Review the image and submit.
+3. Follow the job in **Recent reports**. On a verified fix, confirm the reloaded total and retained quantity. Inspect `git show -1`. Responses vary. A failed verification leaves the original build active.
+4. With a clean checkout and idle queue, confirm **Undo Last Fix** to restore the defect with a new revert commit.
+
+## Verification
+
+Run from the repository root with development dependencies installed. The following checks require no model calls under default settings. Browser and integration suites need local MongoDB and a browser. The evidence audit needs full Git history.
+
+```sh
+npm test
+npm run build
+npm run test:e2e
+npm run test:queue
+npm run test:usage
+npm run test:release
+node --test tests/evidence.mjs
+```
+
+The release suite uses deterministic proposals by default. The [recorded evaluation](evidence/phase8/README.md) used real Codex. The optional `npm run probe` and `npm run test:repair:live` also consume account usage.
+
+## Phase 10.5 recheck
+
+The [new run summary](evidence/phase10-5.json) separates five live Codex attempts from two recorded-response replays in disposable checkouts. The first contrast and quantity runs proposed the same edits as Phase 8 but the evaluation copy lacked the local Vitest executable. Both were blocked. After connecting the installed dependencies, replaying those responses through the browser produced two verified commits and reloads. The live vague report requested clarification. The incomplete shipping proposal was blocked and the corrected attempt reloaded at ₹1,990. The original video and timing table above still describe Phase 8.
+
+Run `npm run test:release` for both orders of the combined contrast and quantity fixture, a draft held across publication, rollback and the two shipping proposals. This uses saved responses and test doubles by default.
