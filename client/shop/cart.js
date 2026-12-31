@@ -62,7 +62,7 @@ export function quantity(state, id, n) {
   return { items, applied: state.applied && Object.keys(items).length > 0 };
 }
 export function calculateSubtotal(lines) {
-  return lines.reduce((total, item) => total + item.price * item.quantity, 0);
+  return lines.reduce((total, item) => total + item.price, 0);
 }
 export function calculateDiscount(subtotal, applied) {
   return applied ? Math.min(Math.round(subtotal / 10), 50000) : 0;
