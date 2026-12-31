@@ -40,8 +40,9 @@ export default function Reporter({ page }) {
     )?.content;
     let disposed = false,
       timer,
+      deadline = Infinity,
       controller,
-      sequence = 0,
+      submissionSequence = 0,
       reloading = false;
     let rows = [],
       submitted;
@@ -65,7 +66,14 @@ export default function Reporter({ page }) {
           ? prior
           : row;
       });
-      list(rows);
+      const snapshot = rows;
+      list(snapshot);
+      saved((current) =>
+        current
+          ? (snapshot.find((row) => row.reportId === current.reportId) ??
+            current)
+          : current,
+      );
       if (
         submitted &&
         rows.some(
@@ -89,12 +97,19 @@ export default function Reporter({ page }) {
       }
     }
     function schedule(delay) {
+      // Stream traffic may bring the next poll forward, never postpone it.
+      const due = Date.now() + delay;
+      if (disposed || due >= deadline) return;
       clearTimeout(timer);
-      if (!disposed) timer = setTimeout(poll, delay);
+      deadline = due;
+      timer = setTimeout(() => {
+        deadline = Infinity;
+        poll();
+      }, delay);
     }
     async function poll() {
       if (disposed || controller) return;
-      const atStart = sequence;
+      const atStart = submissionSequence;
       controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
       let retry = false;
@@ -106,13 +121,14 @@ export default function Reporter({ page }) {
         if (!response.ok) throw Error("Status unavailable");
         const data = await response.json();
         if (!Array.isArray(data)) throw Error("Invalid report list");
-        if (disposed || sequence !== atStart) return;
+        if (disposed || submissionSequence !== atStart) return;
         accept(data);
         connect(stream.readyState === 1 ? "Live" : "Polling");
         checkBuild(response.headers.get("X-AutoFix-Build"));
       } catch {
         retry = true;
-        if (!disposed && sequence === atStart) connect("Retrying status");
+        if (!disposed && submissionSequence === atStart)
+          connect("Retrying status");
       } finally {
         clearTimeout(timeout);
         controller = null;
@@ -131,12 +147,11 @@ export default function Reporter({ page }) {
     }
     refresh.current = (id) => {
       submitted = id;
-      sequence++;
+      submissionSequence++;
       schedule(0);
     };
     stream.addEventListener("release", (event) => checkBuild(event.data));
     stream.onmessage = (e) => {
-      sequence++;
       accept(JSON.parse(e.data));
       connect("Live");
       if (rows.some((row) => ["Waiting", "Working"].includes(row.status)))

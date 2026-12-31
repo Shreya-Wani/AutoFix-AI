@@ -381,3 +381,63 @@ test("returning to the tab refreshes history even without events", async ({
     timeout: 1500,
   });
 });
+
+test("repeated stale Waiting events cannot starve the open report dialog", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.EventSource = class extends EventTarget {
+      readyState = 1;
+      constructor() {
+        super();
+        window.staleStream = this;
+      }
+      close() {}
+    };
+  });
+  const row = {
+    reportId: "delayed-status",
+    status: "Waiting",
+    page: "Cart",
+    description: "Delayed result",
+    updatedAt: "2026-01-01T00:00:00Z",
+  };
+  await page.route("**/api/reports", async (route) => {
+    if (route.request().method() === "POST") {
+      await page.evaluate((data) => {
+        window.initialPage = true;
+        window.staleInterval = setInterval(
+          () => window.staleStream.onmessage({ data: JSON.stringify([data]) }),
+          100,
+        );
+      }, row);
+      return route.fulfill({ status: 201, json: row });
+    }
+    if (!(await page.evaluate(() => window.initialPage)))
+      return route.fulfill({ json: [] });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.fulfill({
+      json: [
+        {
+          ...row,
+          status: "Not Fixed",
+          message: "Both units were counted.",
+          updatedAt: "2026-01-01T00:00:08Z",
+        },
+      ],
+    });
+  });
+  await page.goto("/");
+  await button(page, "Report a bug").click();
+  await page.locator("canvas").waitFor();
+  await mark(page);
+  await page
+    .getByRole("textbox", { name: /What went wrong/ })
+    .fill(row.description);
+  await button(page, "Submit report").click();
+  await expect(page.getByText("Both units were counted.")).toBeVisible({
+    timeout: 5000,
+  });
+  await page.evaluate(() => clearInterval(window.staleInterval));
+  expect(await page.evaluate(() => window.initialPage)).toBe(true);
+});
