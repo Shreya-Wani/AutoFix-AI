@@ -88,23 +88,39 @@ export function enqueue(data) {
   tail = job.catch(() => {});
   return job;
 }
-export async function snapshot() {
-  const rows = await Report.find()
+const historySize = 30;
+const releaseStates = ["Fixed", "Reverted"];
+const publicReports = (filter) =>
+  Report.find(filter)
     .sort({ sequence: -1 })
     .select("-owner -leaseUntil -screenshot -patch -pending")
     .lean();
+
+export async function snapshot() {
+  const rows = await publicReports({}).limit(historySize);
+  if (rows.length === historySize) {
+    const sequence = { $lt: rows.at(-1).sequence };
+    const older = await publicReports({
+      sequence,
+      status: { $in: ["Waiting", "Working"] },
+    });
+    // A revert supersedes every older fix, even after it leaves recent history.
+    if (!rows.some((row) => releaseStates.includes(row.status))) {
+      const [last] = await publicReports({
+        sequence,
+        status: { $in: releaseStates },
+      }).limit(1);
+      if (last) older.push(last);
+    }
+    rows.push(...older.sort((a, b) => b.sequence - a.sequence));
+  }
   let position = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
     row.reportId = row._id;
     if (row.status === "Waiting") row.position = ++position;
   }
-  return rows.filter(
-    (row, i) =>
-      i < 30 ||
-      ["Waiting", "Working"].includes(row.status) ||
-      row.status === "Fixed",
-  );
+  return rows;
 }
 export async function inspect(job, progress) {
   if (!job.description?.trim() || !job.screenshot?.length)
@@ -309,10 +325,16 @@ export function mountUndo(app, release, publish) {
       const revertCommit = await release.exclusive(async () => {
         if (await Report.exists({ status: { $in: ["Working", "Waiting"] } }))
           throw Error("Busy");
-        const report = await Report.findOne({ status: "Fixed" }).sort({
+        const report = await Report.findOne({
+          status: { $in: releaseStates },
+        }).sort({
           sequence: -1,
         });
-        if (!report || req.get("X-Fix-Commit") !== report.commit) return null;
+        if (
+          report?.status !== "Fixed" ||
+          req.get("X-Fix-Commit") !== report.commit
+        )
+          return null;
         const hash = await release.undo(report, async (pending) => {
           await Report.updateOne({ _id: report.id }, { $set: { pending } });
         });

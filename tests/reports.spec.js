@@ -261,3 +261,33 @@ test("report details reserve the all-passed message for complete verification", 
     ).toHaveCount(i === 2 ? 1 : 0);
   }
 });
+
+test("a new build with the same repair does not announce another fix", async ({
+  page,
+}) => {
+  const report = {
+    reportId: "old",
+    status: "Fixed",
+    commit: "abcdef1234",
+    page: "Cart",
+    createdAt: new Date().toISOString(),
+    description: "Previous repair",
+  };
+  await page.addInitScript(
+    (commit) => sessionStorage.setItem("autofix.openHistory", commit),
+    report.commit,
+  );
+  await page.route("**/api/events", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: "data: " + JSON.stringify([report]) + "\n\n",
+    }),
+  );
+  await page.goto("/");
+  await page.waitForFunction(
+    () => sessionStorage.getItem("autofix.openHistory") === null,
+  );
+  await expect(page.locator(".release-notice")).toHaveCount(0);
+  await button(page, "Recent reports").click();
+  await expect(page.getByText("Previous repair")).toBeVisible();
+});

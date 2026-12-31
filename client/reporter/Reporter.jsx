@@ -6,11 +6,19 @@ import "./reporter.css";
 
 export default function Reporter({ page }) {
   const modal = useRef(null);
+  const previousRevision = useRef(null);
   const waiting = useRef(false);
   const drafting = useRef(false);
   const [pending, setPending] = useState(false);
   function reload() {
-    sessionStorage.setItem("autofix.openHistory", "1");
+    try {
+      sessionStorage.setItem(
+        "autofix.openHistory",
+        previousRevision.current ?? "",
+      );
+    } catch {
+      // Storage can be disabled. A verified update still needs to load.
+    }
     location.reload();
   }
   function finishDraft() {
@@ -38,12 +46,22 @@ export default function Reporter({ page }) {
       }
     });
     stream.onmessage = (e) => {
-      list(JSON.parse(e.data));
-      if (sessionStorage.getItem("autofix.openHistory")) {
-        sessionStorage.removeItem("autofix.openHistory");
-        notify(true);
-      }
+      const rows = JSON.parse(e.data);
+      list(rows);
       connect("Live");
+      // A restart creates a new build ID without creating a new repair.
+      const last = rows.find((row) => row.commit);
+      const revision = last?.revertCommit ?? last?.commit ?? "";
+      previousRevision.current ??= revision;
+      try {
+        const prior = sessionStorage.getItem("autofix.openHistory");
+        if (prior !== null) {
+          sessionStorage.removeItem("autofix.openHistory");
+          notify(Boolean(revision) && prior !== revision);
+        }
+      } catch {
+        // History remains accessible when session storage is unavailable.
+      }
     };
     stream.onerror = () => connect("Reconnecting");
     return () => stream.close();

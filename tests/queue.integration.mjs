@@ -107,5 +107,23 @@ test(
     await runOne(noop);
     assert.match((await Report.findById(stale.id)).message, /twice/);
     assert.equal(await Report.countDocuments({ status: "Working" }), 0);
+    await Report.updateOne({ _id: one.id }, { status: "Fixed", commit: "old" });
+    await Report.updateOne(
+      { _id: two.id },
+      { status: "Reverted", commit: "new", revertCommit: "undo" },
+    );
+    const queued = await enqueue(input("still waiting"));
+    await Report.insertMany(
+      Array.from({ length: 31 }, (_, i) => ({
+        ...input("recent " + i),
+        status: "Not Fixed",
+        sequence: queued.sequence + 1 + i,
+      })),
+    );
+    const recent = await snapshot();
+    assert.equal(recent.length, 32);
+    assert.equal(recent.find((row) => row.commit)?.revertCommit, "undo");
+    assert.equal(recent.find((row) => row._id === queued.id).position, 1);
+    assert.ok(recent.every((row) => !("screenshot" in row || "patch" in row)));
   },
 );

@@ -205,6 +205,7 @@ test(
       "client/shop/cart.js",
     );
     assert.notEqual(start, release.version);
+    await page.getByText("Verified fix published", { exact: true }).waitFor();
     const button = page.getByRole("button", { name: "Undo Last Fix" });
     await button.waitFor();
     await writeFile(join(repo, "unrelated.txt"), "keep");
@@ -222,6 +223,7 @@ test(
       button.click(),
     ]);
     assert.equal(await total(), "₹3,200");
+    await page.getByText("Last fix reverted", { exact: true }).waitFor();
     const reverted = await Report.findById(fixed.id);
     assert.equal(reverted.status, "Reverted");
     assert.equal(await git("rev-parse", "HEAD"), reverted.revertCommit);
