@@ -1,6 +1,6 @@
 # AutoFix-AI
 
-A local MERN demo with a responsive shopping cart and a separate Codex repair experiment.
+A local MERN demo with a responsive shopping cart and a queue-driven Codex repair pipeline.
 
 ## Local setup
 
@@ -45,7 +45,7 @@ The history icon opens the latest 30 reports. Expand one to read the saved descr
 
 - POST /api/reports accepts multipart page, description and screenshot fields with X-AutoFix set to report. The client requires a mark. The API validates the image and fields but cannot determine whether the mark is meaningful.
 - GET /api/reports returns recent metadata. GET /api/reports/:id/screenshot returns the PNG.
-- The API decodes and re-encodes PNGs (5 MiB limit, up to 4096 pixels per side and 6 million pixels). MongoDB stores the flattened annotated image as binary alongside the note in bugreports. The server assigns the ID, timestamps and status. Reports do not trigger Codex.
+- The API decodes and re-encodes PNGs (5 MiB limit, up to 4096 pixels per side and 6 million pixels). MongoDB stores the flattened annotated image as binary alongside the note in bugreports. The server assigns the ID, timestamps and status. Phase 6 connects this queue to Codex by default.
 
 This is an unauthenticated loopback demo. Reports are shared by users of the local instance and retained in MongoDB. Keep it local and use test data only.
 
@@ -55,8 +55,21 @@ Run npm run dev with local MongoDB. The Express process starts one background po
 
 - Completed multipart uploads enter validation in arrival order in one local API process. A MongoDB counter assigns each accepted report a unique increasing sequence. The saved report doubles as the durable job. On startup older unnumbered reports are imported in creation order with ID as a tie breaker.
 - A sorted atomic claim selects the oldest waiting report. A partial unique index permits only one Working document. An owner token prevents a stale worker from finishing a reassigned job.
-- The worker checks the stored screenshot and description. It currently finishes as Not Fixed with an explanation because Phase 6 has not connected Codex. This includes previously waiting Phase 4 reports. No agent usage, file edits or Git operations occur during report processing.
+- The worker checks the stored screenshot and description. It then runs the Phase 6 proposal stage unless disabled. A proposal alone leaves the report Not Fixed.
 - A 15-second lease renews every five seconds. On expiry, an interrupted check retries once at its original sequence. A second interruption ends as Not Fixed. Transition timestamps and messages stay in MongoDB. This retry policy is for read-only checks. Future code-changing operations need reconciliation before retry.
 - The app targets a single local API, not multiple distributed servers. Clients receive current state plus persisted transitions, so a fast Working step is still visible in history.
 
 Run npm run test:queue with MongoDB listening on localhost:27017. It exercises competing workers, terminates a test child mid-job and waits for actual lease expiry in a randomly named test database. Run npm test and npm run test:e2e for offline and full-stack regressions.
+
+## Phase 6 candidate generation
+
+**Account usage**. By default, submitting a report can send its annotated image, page, note and two shop source files to the signed-in Codex CLI. Use only test data. Run codex login status and configure applicable account spending limits first. To prevent agent calls, set AUTOFIX_AGENT=off in server/.env and restart the server. Playwright sets this automatically. Interrupted jobs may use a second invocation under the lease retry policy.
+
+The worker checks the evidence, handles simple ambiguous notes locally, then passes the pricing rules, cart.js, shop.css and exact editable expressions to Codex. A short report such as “This looks wrong” returns a clarification question without a model call. Other reports can produce PROPOSE_FIX, NEEDS_CLARIFICATION or NO_DEFECT_FOUND. Recent reports shows the outcome and agent timing when available.
+
+- The backend starts an ephemeral CLI process in a fresh temporary directory with a restricted environment and a 120-second timeout. It requests read-only sandboxing, disables shell tools, web search, subagents, plugins, apps and computer use, and does not load user config. This relies on the installed CLI and OS sandbox, not a dedicated VM.
+- The note and screenshot are untrusted. Instructions in the prompt are backed by a strict JSON schema and independent checks. The model has no choice of output path. The server accepts at most three distinct changes to subtotal, discount, shipping, net, total or the checkout text and background colours. Other UI defects are outside this phase.
+- Acorn parses arithmetic edits without running generated code. The server checks allowed syntax, source matches, target ranges, colour values and stale files. It stages the two files temporarily and removes the workspace. MongoDB retains the edits and SHA-256 hashes of the source versions. Neither the public reports endpoint nor the event stream includes raw patches.
+- Valid syntax does not establish correct behaviour. Reports remain **Not Fixed** until independent testing and publishing are implemented. No agent patch is committed to the running cart in Phase 6.
+
+Run npm run test:repair:live explicitly for a real account-backed integration test with local MongoDB. It creates an isolated subtotal defect, uses a synthetic annotated cart and compares the generated expression with the known baseline. Two measured candidate runs took 6.180 s and 7.565 s. The second reported gpt-6.3-astra. The CLI provided no per-run cost. These times exclude future release checks.
