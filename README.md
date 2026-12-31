@@ -9,7 +9,7 @@ Use Node.js 24, npm 11, Git and a running MongoDB instance. From the repository 
     npm ci
     npm run dev
 
-Open http://127.0.0.1:5173. Vite proxies /api to Express on 127.0.0.1:4100. GET /api/health pings MongoDB. The default URI is mongodb://127.0.0.1:27017/autofix_ai. For a different URI copy server/.env.example to server/.env and edit it locally.
+Open http://127.0.0.1:5173. Express serves a versioned Vite production build and the API on loopback. The API also listens on port 4100. Restart npm run dev to pick up manual source edits. GET /api/health pings MongoDB. The default URI is mongodb://127.0.0.1:27017/autofix_ai. For a different URI copy server/.env.example to server/.env and edit it locally.
 
 ## Checks
 
@@ -23,7 +23,7 @@ The server-side command uses a synthetic annotated cart image and a deliberately
 
 Observed on Windows with Codex CLI 0.180.0-alpha.5.1 and model gpt-6.3-astra (CLI default). One run took 5.394 seconds and changed the sample result from 500 to 1500. Per-run cost was unavailable. This is a probe duration, not an estimate for a complete repair.
 
-Applying agent edits, verifying repairs, publishing and undo are future phases. See the [AI log](docs/AI_LOG.md).
+See Phase 7 for the release workflow. See the [AI log](docs/AI_LOG.md).
 
 ## Phase 3 shopping cart baseline
 
@@ -56,7 +56,7 @@ Run npm run dev with local MongoDB. The Express process starts one background po
 - Completed multipart uploads enter validation in arrival order in one local API process. A MongoDB counter assigns each accepted report a unique increasing sequence. The saved report doubles as the durable job. On startup older unnumbered reports are imported in creation order with ID as a tie breaker.
 - A sorted atomic claim selects the oldest waiting report. A partial unique index permits only one Working document. An owner token prevents a stale worker from finishing a reassigned job.
 - The worker checks the stored screenshot and description. It then runs the Phase 6 proposal stage unless disabled. A proposal alone leaves the report Not Fixed.
-- A 15-second lease renews every five seconds. On expiry, an interrupted check retries once at its original sequence. A second interruption ends as Not Fixed. Transition timestamps and messages stay in MongoDB. This retry policy is for read-only checks. Future code-changing operations need reconciliation before retry.
+- A 15-second lease renews every five seconds. On expiry, an interrupted check retries once at its original sequence. A second interruption ends as Not Fixed. Transition timestamps and messages stay in MongoDB. This retry policy is for read-only checks. The release worker reconciles pending Git changes before retry.
 - The app targets a single local API, not multiple distributed servers. Clients receive current state plus persisted transitions, so a fast Working step is still visible in history.
 
 Run npm run test:queue with MongoDB listening on localhost:27017. It exercises competing workers, terminates a test child mid-job and waits for actual lease expiry in a randomly named test database. Run npm test and npm run test:e2e for offline and full-stack regressions.
@@ -70,6 +70,27 @@ The worker checks the evidence, handles simple ambiguous notes locally, then pas
 - The backend starts an ephemeral CLI process in a fresh temporary directory with a restricted environment and a 120-second timeout. It requests read-only sandboxing, disables shell tools, web search, subagents, plugins, apps and computer use, and does not load user config. This relies on the installed CLI and OS sandbox, not a dedicated VM.
 - The note and screenshot are untrusted. Instructions in the prompt are backed by a strict JSON schema and independent checks. The model has no choice of output path. The server accepts at most three distinct changes to subtotal, discount, shipping, net, total or the checkout text and background colours. Other UI defects are outside this phase.
 - Acorn parses arithmetic edits without running generated code. The server checks allowed syntax, source matches, target ranges, colour values and stale files. It stages the two files temporarily and removes the workspace. MongoDB retains the edits and SHA-256 hashes of the source versions. Neither the public reports endpoint nor the event stream includes raw patches.
-- Valid syntax does not establish correct behaviour. Reports remain **Not Fixed** until independent testing and publishing are implemented. No agent patch is committed to the running cart in Phase 6.
+- Valid syntax does not establish correct behaviour. Only the Phase 7 release service can promote a candidate and mark it Fixed.
 
-Run npm run test:repair:live explicitly for a real account-backed integration test with local MongoDB. It creates an isolated subtotal defect, uses a synthetic annotated cart and compares the generated expression with the known baseline. Two measured candidate runs took 6.180 s and 7.565 s. The second reported gpt-6.3-astra. The CLI provided no per-run cost. These times exclude future release checks.
+Run npm run test:repair:live explicitly for a real account-backed integration test with local MongoDB. It creates an isolated subtotal defect, uses a synthetic annotated cart and compares the generated expression with the known baseline. Two measured candidate runs took 6.180 s and 7.565 s. The second reported gpt-6.3-astra. The CLI provided no per-run cost. These times exclude release checks.
+
+## Phase 7 verification, publishing and undo
+
+Run npm run dev from a clean Git checkout with a configured Git author, npm development dependencies, MongoDB and a working Playwright browser. Use Edge on Windows or install Chromium with npx playwright install chromium. The worker makes local commits automatically. It never pushes those commits remotely. Use test data and only run one server per repository.
+
+1. On startup, the server builds the current local client under runtime/builds. For a manual demo, commit one planted defect **before** starting the server. Manual edits do not hot reload. The original clean cart has no intentional bug.
+2. After Codex proposes a repair, the server checks source hashes and allowed expressions again. It must reproduce a pricing or contrast failure matching the proposed category on the served build.
+3. It builds a separate candidate, runs the 20 cart regressions against the candidate source and checks the actual bundle in headless Edge or Chromium. Browser probes cover the initial basket, quantity, discount, post-discount shipping, free-shipping threshold, cap, single item, checkout dialog and 4.5:1 text contrast. Changes outside this coverage cannot be reliably diagnosed. Any failing candidate check blocks release.
+4. The server checks Git HEAD and cleanliness again, writes only the approved cart.js or shop.css edits and commits those paths with the report ID. The verified bundle becomes active and the report records the commit and before/after measurements. A version event reloads the browser and preserves cart state.
+5. Use **Undo Last Fix** in the notification or Recent reports. Confirm to restore the previous behaviour, including the original defect. POST /api/fixes/undo requires the latest fix hash and the undo header. It rejects a busy queue, dirty tree, stale commit or unexpected paths. It rebuilds the parent and compares its browser measurements with the pre-repair baseline before git revert creates a history-preserving commit. This is single-level undo at HEAD.
+6. A pending record lets startup reconcile a matching Git commit with MongoDB if the final database update was interrupted. Mismatched history or an interrupted partial file write may require manual Git review. Use the local demo with a single trusted developer. Old build directories remain under ignored runtime/builds for open tabs.
+
+### Repeatable release test
+
+Run npm run test:release. This uses a disposable Git repository and separate local MongoDB database. The test rejects a deliberately incorrect proposal, submits a real annotated report in Edge, verifies the commit and automatic reload, simulates an interrupted database update and exercises undo. By default it supplies deterministic model responses. For a real Codex proposal, run in PowerShell:
+
+    $env:AUTOFIX_LIVE_RELEASE='1'
+    npm run test:release
+    Remove-Item Env:AUTOFIX_LIVE_RELEASE
+
+The live option uses authenticated account capacity. The initial wrong proposal remains a test double. In the measured live run gpt-6.3-astra proposed the correction in 6.381 seconds. The complete test including rejection and undo took about 29 seconds. No per-call cost was reported. These disposable commits are separate from final demonstration history.
