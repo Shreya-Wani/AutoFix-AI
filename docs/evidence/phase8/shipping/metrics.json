@@ -1,0 +1,85 @@
+{
+  "name": "shipping",
+  "base": "f2728b9693e6c6dfe4474ec7887ed160e70c651e",
+  "head": "f2728b9693e6c6dfe4474ec7887ed160e70c651e",
+  "before": "₹1,890",
+  "after": "₹1,890",
+  "observedMs": 12436,
+  "pollMs": 12430,
+  "serverMs": 12053,
+  "reloaded": false,
+  "report": {
+    "_id": "BUG-41c2d169-3166-4872-89ef-3d298fd78b18",
+    "description": "With SAVE10 my cart is ₹1,890 after discount, but shipping is still free. I expected ₹100 shipping and a ₹1,990 total.",
+    "page": "Cart",
+    "status": "Not Fixed",
+    "sequence": 1,
+    "attempts": 1,
+    "message": "Candidate failed the cart regression suite. No changes applied.",
+    "events": [
+      {
+        "status": "Waiting",
+        "message": "Queued for review.",
+        "at": "2026-12-31T03:52:12.629Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the stored screenshot and description.",
+        "at": "2026-12-31T03:52:12.968Z"
+      },
+      {
+        "status": "Working",
+        "message": "Analyzing the screenshot and storefront with Codex.",
+        "at": "2026-12-31T03:52:13.178Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the proposed edits against the source and file policy.",
+        "at": "2026-12-31T03:52:21.379Z"
+      },
+      {
+        "status": "Working",
+        "message": "Reproducing the defect in the published storefront.",
+        "at": "2026-12-31T03:52:21.636Z"
+      },
+      {
+        "status": "Working",
+        "message": "Building an isolated candidate and running pricing regressions.",
+        "at": "2026-12-31T03:52:23.582Z"
+      },
+      {
+        "status": "Not Fixed",
+        "message": "Candidate failed the cart regression suite. No changes applied.",
+        "at": "2026-12-31T03:52:24.691Z"
+      }
+    ],
+    "createdAt": "2026-12-31T03:52:12.638Z",
+    "updatedAt": "2026-12-31T03:52:24.691Z",
+    "__v": 0,
+    "agent": {
+      "decision": "PROPOSE_FIX",
+      "durationMs": 8245,
+      "model": "gpt-6.3-astra",
+      "rootCause": "The shipping calculation incorrectly reduces the free-shipping threshold by 10%, from ₹2,000 to ₹1,800.",
+      "explanation": "The discounted subtotal of ₹1,890 is below the ₹2,000 threshold. Shipping should cost ₹100, bringing the total to ₹1,990.",
+      "targets": [
+        "shipping"
+      ]
+    },
+    "completedAt": "2026-12-31T03:52:24.691Z",
+    "patch": {
+      "base": {
+        "cart.js": "86d5156d4aa43eaeac2e5d65d05433745b99c0f1de6249f1a77df17304cdd124",
+        "shop.css": "5fc2550ec1dc5355fcb40cc74b128bf9ad107426f8de181d2a3450f8eef9d2f7"
+      },
+      "edits": [
+        {
+          "file": "cart.js",
+          "target": "shipping",
+          "before": "net === 0 || net >= threshold * 0.90 ? 0 : 10000",
+          "after": "net === 0 || net >= threshold ? 0 : 10000"
+        }
+      ]
+    }
+  }
+}

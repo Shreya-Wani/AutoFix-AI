@@ -1,0 +1,126 @@
+{
+  "name": "quantity",
+  "base": "3d1caff6565dd414a4e7b645b3f7086a6fe22b8f",
+  "head": "f3ef8cb3920e7387459b0a5abba7555b826307a4",
+  "before": "₹3,200",
+  "after": "₹4,700",
+  "observedMs": 14714,
+  "pollMs": 14526,
+  "serverMs": 14341,
+  "reloaded": true,
+  "report": {
+    "_id": "BUG-e22615f9-cfc1-4dc6-bc59-4d2c053e2197",
+    "description": "I selected two headphones. The line says ₹3,000 but the total still counts one. I expected ₹4,700, not ₹3,200.",
+    "page": "Cart",
+    "status": "Fixed",
+    "sequence": 1,
+    "attempts": 1,
+    "message": "Verified in the browser and published.",
+    "events": [
+      {
+        "status": "Waiting",
+        "message": "Queued for review.",
+        "at": "2026-12-31T03:51:07.339Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the stored screenshot and description.",
+        "at": "2026-12-31T03:51:08.109Z"
+      },
+      {
+        "status": "Working",
+        "message": "Analyzing the screenshot and storefront with Codex.",
+        "at": "2026-12-31T03:51:08.327Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the proposed edits against the source and file policy.",
+        "at": "2026-12-31T03:51:15.647Z"
+      },
+      {
+        "status": "Working",
+        "message": "Reproducing the defect in the published storefront.",
+        "at": "2026-12-31T03:51:15.889Z"
+      },
+      {
+        "status": "Working",
+        "message": "Building an isolated candidate and running pricing regressions.",
+        "at": "2026-12-31T03:51:17.789Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking totals, discounts, shipping and checkout contrast in the candidate browser.",
+        "at": "2026-12-31T03:51:18.901Z"
+      },
+      {
+        "status": "Working",
+        "message": "Verification passed. Saving the repair commit.",
+        "at": "2026-12-31T03:51:21.142Z"
+      },
+      {
+        "status": "Fixed",
+        "message": "Verified in the browser and published.",
+        "at": "2026-12-31T03:51:21.688Z"
+      }
+    ],
+    "createdAt": "2026-12-31T03:51:07.347Z",
+    "updatedAt": "2026-12-31T03:51:21.688Z",
+    "__v": 0,
+    "agent": {
+      "decision": "PROPOSE_FIX",
+      "durationMs": 7373,
+      "model": "gpt-6.3-astra",
+      "rootCause": "The subtotal calculation adds each product's unit price once, ignoring its quantity.",
+      "explanation": "The second headphone is omitted from the subtotal. Multiplying each unit price by its quantity produces the expected ₹4,700 total with free shipping.",
+      "targets": [
+        "subtotal"
+      ]
+    },
+    "patch": {
+      "base": {
+        "cart.js": "86ceaf4e9a0f76f11f2564970cff210b83f05d9a24299d319e727d498104255b",
+        "shop.css": "5fc2550ec1dc5355fcb40cc74b128bf9ad107426f8de181d2a3450f8eef9d2f7"
+      },
+      "edits": [
+        {
+          "file": "cart.js",
+          "target": "subtotal",
+          "before": "total + item.price",
+          "after": "total + item.price * item.quantity"
+        }
+      ]
+    },
+    "commit": "f3ef8cb3920e7387459b0a5abba7555b826307a4",
+    "completedAt": "2026-12-31T03:51:21.688Z",
+    "verification": {
+      "before": {
+        "threshold": "₹2,000",
+        "cap": "₹1,450",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹3,200",
+        "coupon": "₹2,880",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "after": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "failed": [
+        "multiple",
+        "coupon",
+        "cap"
+      ],
+      "regressions": "passed",
+      "build": "passed",
+      "browser": "passed"
+    }
+  }
+}

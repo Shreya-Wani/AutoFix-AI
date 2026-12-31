@@ -1,0 +1,124 @@
+{
+  "name": "visual",
+  "base": "3364e902c9136164e6c16070f5a0dd9339d02da5",
+  "head": "fb19aa6e82491af8b3ac136259bb8156ad56ff6e",
+  "before": "₹3,200",
+  "after": "₹3,200",
+  "observedMs": 13959,
+  "pollMs": 13753,
+  "serverMs": 13376,
+  "reloaded": true,
+  "report": {
+    "_id": "BUG-58bb4f5f-7afa-4b54-a05b-6a625a362c22",
+    "description": "The checkout button text blends into the purple background. I can barely read it.",
+    "page": "Cart",
+    "status": "Fixed",
+    "sequence": 1,
+    "attempts": 1,
+    "message": "Verified in the browser and published.",
+    "events": [
+      {
+        "status": "Waiting",
+        "message": "Queued for review.",
+        "at": "2026-12-31T03:50:28.217Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the stored screenshot and description.",
+        "at": "2026-12-31T03:50:28.875Z"
+      },
+      {
+        "status": "Working",
+        "message": "Analyzing the screenshot and storefront with Codex.",
+        "at": "2026-12-31T03:50:29.080Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the proposed edits against the source and file policy.",
+        "at": "2026-12-31T03:50:35.367Z"
+      },
+      {
+        "status": "Working",
+        "message": "Reproducing the defect in the published storefront.",
+        "at": "2026-12-31T03:50:35.603Z"
+      },
+      {
+        "status": "Working",
+        "message": "Building an isolated candidate and running pricing regressions.",
+        "at": "2026-12-31T03:50:37.528Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking totals, discounts, shipping and checkout contrast in the candidate browser.",
+        "at": "2026-12-31T03:50:38.645Z"
+      },
+      {
+        "status": "Working",
+        "message": "Verification passed. Saving the repair commit.",
+        "at": "2026-12-31T03:50:40.991Z"
+      },
+      {
+        "status": "Fixed",
+        "message": "Verified in the browser and published.",
+        "at": "2026-12-31T03:50:41.601Z"
+      }
+    ],
+    "createdAt": "2026-12-31T03:50:28.225Z",
+    "updatedAt": "2026-12-31T03:50:41.601Z",
+    "__v": 0,
+    "agent": {
+      "decision": "PROPOSE_FIX",
+      "durationMs": 6340,
+      "model": "gpt-6.3-astra",
+      "rootCause": "The checkout text color #514ce0 is too similar to the background color #4944db, resulting in insufficient contrast.",
+      "explanation": "Changing the checkout text to white makes it readable against the purple background and matches the existing hover style.",
+      "targets": [
+        "checkoutText"
+      ]
+    },
+    "patch": {
+      "base": {
+        "cart.js": "ee7204ae87e67b3c6e5bf81d944f1f2ab80b74dcdb3a585bb3034bde97f93596",
+        "shop.css": "939bd7bbeb44c2aa649ef3955d3e15b16ed71e047e6b492f7ee82384537e78e9"
+      },
+      "edits": [
+        {
+          "file": "shop.css",
+          "target": "checkoutText",
+          "before": "#514ce0",
+          "after": "white"
+        }
+      ]
+    },
+    "commit": "fb19aa6e82491af8b3ac136259bb8156ad56ff6e",
+    "completedAt": "2026-12-31T03:50:41.601Z",
+    "verification": {
+      "before": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 1.104
+      },
+      "after": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "failed": [
+        "contrast"
+      ],
+      "regressions": "passed",
+      "build": "passed",
+      "browser": "passed"
+    }
+  }
+}

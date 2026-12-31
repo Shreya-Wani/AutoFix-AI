@@ -252,3 +252,7 @@
 .release-notice button:hover {
   color: white;
 }
+.report-box .success small {
+  display: block;
+  margin: 10px auto 4px;
+}

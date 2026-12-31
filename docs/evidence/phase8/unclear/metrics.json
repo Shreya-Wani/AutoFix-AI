@@ -1,0 +1,56 @@
+{
+  "name": "unclear",
+  "base": "f3ef8cb3920e7387459b0a5abba7555b826307a4",
+  "head": "f3ef8cb3920e7387459b0a5abba7555b826307a4",
+  "before": "₹3,200",
+  "after": "₹3,200",
+  "observedMs": 6793,
+  "pollMs": 6786,
+  "serverMs": 6370,
+  "reloaded": false,
+  "report": {
+    "_id": "BUG-495890ba-b2bf-47bd-b766-0594805e04b6",
+    "description": "This looks wrong",
+    "page": "Cart",
+    "status": "Not Fixed",
+    "sequence": 1,
+    "attempts": 1,
+    "message": "What looks wrong in the highlighted Arc Wireless Mouse row? The displayed quantity and ₹500 price match the catalog.",
+    "events": [
+      {
+        "status": "Waiting",
+        "message": "Queued for review.",
+        "at": "2026-12-31T03:51:39.852Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the stored screenshot and description.",
+        "at": "2026-12-31T03:51:40.703Z"
+      },
+      {
+        "status": "Working",
+        "message": "Analyzing the screenshot and storefront with Codex.",
+        "at": "2026-12-31T03:51:40.912Z"
+      },
+      {
+        "status": "Working",
+        "message": "Checking the proposed edits against the source and file policy.",
+        "at": "2026-12-31T03:51:46.221Z"
+      },
+      {
+        "status": "Not Fixed",
+        "message": "What looks wrong in the highlighted Arc Wireless Mouse row? The displayed quantity and ₹500 price match the catalog.",
+        "at": "2026-12-31T03:51:46.234Z"
+      }
+    ],
+    "createdAt": "2026-12-31T03:51:39.864Z",
+    "updatedAt": "2026-12-31T03:51:46.234Z",
+    "__v": 0,
+    "agent": {
+      "decision": "NEEDS_CLARIFICATION",
+      "durationMs": 5338,
+      "model": "gpt-6.3-astra"
+    },
+    "completedAt": "2026-12-31T03:51:46.234Z"
+  }
+}

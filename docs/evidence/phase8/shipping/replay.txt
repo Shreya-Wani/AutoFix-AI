@@ -1,0 +1,32 @@
+RUN  v5.1.2 <project>/runtime/replay
+
+ ❯ tests/cart.test.js (20 tests | 1 failed) 36ms
+   ❯ integer paise pricing (14)
+     × discount 105 applied=true 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/cart.test.js > integer paise pricing > discount 105 applied=true
+AssertionError: expected 10 to be 11 // Object.is equality
+
+- Expected
++ Received
+
+- 11
++ 10
+
+ ❯ tests/cart.test.js:27:38
+     25|     [105, false, 0],
+     26|   ])("discount %i applied=%s", (n, on, want) =>
+     27|     expect(calculateDiscount(n, on)).toBe(want),
+       |                                      ^
+     28|   );
+     29|   it.each([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  09:22:38
+   Duration  406ms (transform 40%, tests 29%, import 25%, worker 6%)
