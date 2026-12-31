@@ -312,7 +312,7 @@ form button:hover,
 }
 .primary {
   background: var(--blue);
-  color: #514ce0;
+  color: white;
   padding: 15px;
   border-radius: 12px;
   width: 100%;
