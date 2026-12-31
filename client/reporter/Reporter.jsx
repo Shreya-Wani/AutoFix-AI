@@ -6,6 +6,17 @@ import "./reporter.css";
 
 export default function Reporter({ page }) {
   const modal = useRef(null);
+  const waiting = useRef(false);
+  const drafting = useRef(false);
+  const [pending, setPending] = useState(false);
+  function reload() {
+    sessionStorage.setItem("autofix.openHistory", "1");
+    location.reload();
+  }
+  function finishDraft() {
+    drafting.current = false;
+    if (waiting.current) reload();
+  }
   const [view, show] = useState("");
   const [busy, lock] = useState(false);
   const [image, setImage] = useState(null);
@@ -20,8 +31,10 @@ export default function Reporter({ page }) {
     )?.content;
     stream.addEventListener("release", (event) => {
       if (version && event.data !== version) {
-        sessionStorage.setItem("autofix.openHistory", "1");
-        location.reload();
+        if (drafting.current) {
+          waiting.current = true;
+          setPending(true);
+        } else reload();
       }
     });
     stream.onmessage = (e) => {
@@ -75,6 +88,7 @@ export default function Reporter({ page }) {
     if (!busy) modal.current.close();
   }
   async function capture() {
+    drafting.current = true;
     lock(true);
     try {
       const { toCanvas } = await import("html-to-image");
@@ -149,6 +163,7 @@ export default function Reporter({ page }) {
           if (busy) e.preventDefault();
         }}
         onClose={() => {
+          finishDraft();
           show("");
           setImage(null);
         }}
@@ -163,6 +178,12 @@ export default function Reporter({ page }) {
             <X />
           </button>
         </div>
+        {pending && (
+          <p role="status">
+            Update ready. The page will reload after you submit or close this
+            report.
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
         {view === "Report a bug" && image && (
           <Editor
@@ -172,6 +193,7 @@ export default function Reporter({ page }) {
             busy={busy}
             setBusy={lock}
             done={(data) => {
+              finishDraft();
               saved(data);
               show("Report saved");
             }}

@@ -1,5 +1,7 @@
 import { meteredRun } from "./usage.js";
-import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
 import { z } from "zod";
 import { writeFile, readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -67,6 +69,11 @@ export function run(exe, args, cwd, input, timeout) {
       expired = false;
     const timer = setTimeout(() => {
       expired = true;
+      if (process.platform === "win32" && p.pid && p.exitCode === null)
+        spawnSync("taskkill.exe", ["/pid", String(p.pid), "/t", "/f"], {
+          windowsHide: true,
+          timeout: 3000,
+        });
       p.kill();
     }, timeout);
     p.stderr.on("data", (chunk) => {
@@ -98,8 +105,27 @@ export function run(exe, args, cwd, input, timeout) {
     p.stdin.end(input);
   });
 }
+export function windowsCodex(path, exists = existsSync) {
+  for (const dir of path
+    .split(";")
+    .map((s) => s.replace(/^"|"$/g, ""))
+    .filter(isAbsolute)) {
+    const exe = join(dir, "codex.exe");
+    if (exists(exe)) return [exe];
+    const js = join(dir, "node_modules", "@openai", "codex", "bin", "codex.js");
+    if (exists(join(dir, "codex.cmd")) && exists(js))
+      return [process.execPath, js];
+  }
+  throw Error("Codex executable missing");
+}
 export function runCodex(kind, args, cwd, prompt) {
-  return meteredRun(kind, () => run("codex", args, cwd, prompt, 120000));
+  return meteredRun(kind, () => {
+    const [exe, ...prefix] =
+      process.platform === "win32"
+        ? windowsCodex(process.env.PATH ?? "")
+        : ["codex"];
+    return run(exe, [...prefix, ...args], cwd, prompt, 120000);
+  });
 }
 
 export async function probe() {

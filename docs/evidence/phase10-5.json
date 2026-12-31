@@ -1,0 +1,236 @@
+[
+  {
+    "case": "visual",
+    "model": "gpt-6.3-astra",
+    "decision": "PROPOSE_FIX",
+    "status": "Not Fixed",
+    "message": "Candidate failed the cart regression suite. No changes applied.",
+    "observedMs": 10954,
+    "reloaded": false,
+    "before": "₹3,200",
+    "after": "₹3,200",
+    "edits": [
+      {
+        "file": "shop.css",
+        "target": "checkoutText",
+        "before": "#514ce0",
+        "after": "white"
+      }
+    ],
+    "verification": null
+  },
+  {
+    "case": "visual-2",
+    "model": "recorded-response-replay",
+    "decision": "PROPOSE_FIX",
+    "status": "Fixed",
+    "message": "Verified in the browser and published.",
+    "observedMs": 7590,
+    "reloaded": true,
+    "before": "₹3,200",
+    "after": "₹3,200",
+    "edits": [
+      {
+        "file": "shop.css",
+        "target": "checkoutText",
+        "before": "#514ce0",
+        "after": "white"
+      }
+    ],
+    "verification": {
+      "before": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "count": "4",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 1.104
+      },
+      "after": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "count": "4",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "failed": [
+        "contrast"
+      ],
+      "remaining": [],
+      "remainingTests": [],
+      "regressions": "passed",
+      "build": "passed",
+      "browser": "passed"
+    }
+  },
+  {
+    "case": "quantity",
+    "model": "gpt-6.3-astra",
+    "decision": "PROPOSE_FIX",
+    "status": "Not Fixed",
+    "message": "Candidate failed the cart regression suite. No changes applied.",
+    "observedMs": 13826,
+    "reloaded": false,
+    "before": "₹3,200",
+    "after": "₹3,200",
+    "edits": [
+      {
+        "file": "cart.js",
+        "target": "subtotal",
+        "before": "total + item.price",
+        "after": "total + item.price * item.quantity"
+      }
+    ],
+    "verification": null
+  },
+  {
+    "case": "quantity-2",
+    "model": "recorded-response-replay",
+    "decision": "PROPOSE_FIX",
+    "status": "Fixed",
+    "message": "Verified in the browser and published.",
+    "observedMs": 8695,
+    "reloaded": true,
+    "before": "₹3,200",
+    "after": "₹4,700",
+    "edits": [
+      {
+        "file": "cart.js",
+        "target": "subtotal",
+        "before": "total + item.price",
+        "after": "total + item.price * item.quantity"
+      }
+    ],
+    "verification": {
+      "before": {
+        "threshold": "₹2,000",
+        "cap": "₹1,450",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹3,200",
+        "count": "4",
+        "coupon": "₹2,880",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "after": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "count": "4",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "failed": [
+        "multiple",
+        "coupon",
+        "cap"
+      ],
+      "remaining": [],
+      "remainingTests": [],
+      "regressions": "passed",
+      "build": "passed",
+      "browser": "passed"
+    }
+  },
+  {
+    "case": "unclear",
+    "model": "gpt-6.3-astra",
+    "decision": "NEEDS_CLARIFICATION",
+    "status": "Not Fixed",
+    "message": "What looks wrong in the highlighted Arc Wireless Mouse row? The displayed quantity of 1 and price of ₹500 match the catalog.",
+    "observedMs": 7590,
+    "reloaded": false,
+    "before": "₹3,200",
+    "after": "₹3,200",
+    "edits": [],
+    "verification": null
+  },
+  {
+    "case": "shipping",
+    "model": "gpt-6.3-astra",
+    "decision": "PROPOSE_FIX",
+    "status": "Not Fixed",
+    "message": "Candidate failed the cart regression suite. No changes applied.",
+    "observedMs": 13107,
+    "reloaded": false,
+    "before": "₹1,890",
+    "after": "₹1,890",
+    "edits": [
+      {
+        "file": "cart.js",
+        "target": "shipping",
+        "before": "net === 0 || net >= threshold * 0.90 ? 0 : 10000",
+        "after": "net === 0 || net >= threshold ? 0 : 10000"
+      }
+    ],
+    "verification": null
+  },
+  {
+    "case": "shipping-2",
+    "model": "gpt-6.3-astra",
+    "decision": "PROPOSE_FIX",
+    "status": "Fixed",
+    "message": "Verified in the browser and published.",
+    "observedMs": 17079,
+    "reloaded": true,
+    "before": "₹1,890",
+    "after": "₹1,990",
+    "edits": [
+      {
+        "file": "cart.js",
+        "target": "shipping",
+        "before": "net === 0 || net >= threshold * 0.90 ? 0 : 10000",
+        "after": "net === 0 || net >= threshold ? 0 : 10000"
+      },
+      {
+        "file": "cart.js",
+        "target": "discount",
+        "before": "applied ? Math.min(Math.round(subtotal * (1 - 0.90)), 50000) : 0",
+        "after": "applied ? Math.min(Math.round(subtotal / 10), 50000) : 0"
+      }
+    ],
+    "verification": {
+      "before": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "count": "4",
+        "coupon": "₹4,230",
+        "boundary": "₹1,890",
+        "contrast": 6.703
+      },
+      "after": {
+        "threshold": "₹2,000",
+        "cap": "₹5,500",
+        "single": "₹600",
+        "initial": "₹3,200",
+        "multiple": "₹4,700",
+        "count": "4",
+        "coupon": "₹4,230",
+        "boundary": "₹1,990",
+        "contrast": 6.703
+      },
+      "failed": [
+        "boundary"
+      ],
+      "remaining": [],
+      "remainingTests": [],
+      "regressions": "passed",
+      "build": "passed",
+      "browser": "passed"
+    }
+  }
+]

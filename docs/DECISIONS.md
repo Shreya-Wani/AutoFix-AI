@@ -11,10 +11,14 @@
 
 An in-memory counter would reset on restart. Separate reads and writes could admit multiple requests into the final slot. One MongoDB document keeps both rolling counts and the reservation in a single atomic update. A crash can waste a slot, but refunding it could allow a second billable call. This is a shared local limit. It cannot measure actual account charges or cover launches outside this code.
 
+## Independent repairs
+
+Accepting any reduction in failing tests would allow the incomplete shipping proposal to ship. Requiring a completely green baseline after every change blocked independent contrast and pricing fixes. The release gate now requires the edited category to pass and checks that unresolved failures in the other category are unchanged. This intentionally groups all cart logic together.
+
 ## Known problems
 
 - Verification covers specific pricing, checkout and contrast behavior. Passing these probes cannot establish correctness on every screen. Checkout is a simulation.
-- Short reports may need clarification. The default worker handles obvious vague notes locally. The recorded ambiguity test enabled `AUTOFIX_REVIEW_VAGUE=1` to evaluate Codex while retaining the independent veto.
+- Short reports may need clarification. The recorded ambiguity mode is now the default. The server still vetoes patches for recognized vague notes. Set `AUTOFIX_REVIEW_VAGUE=0` to conserve quota.
 - One trusted local user and one server are assumed. There is no authentication, tenant isolation or automatic removal of old screenshots and builds. The CLI depends on OS sandbox support.
 - A dirty tree or unexpected branch change blocks release. After a crash with partial writes, inspect Git status, the pending report and the served build before continuing. Automatic reconciliation is limited to matching history.
 

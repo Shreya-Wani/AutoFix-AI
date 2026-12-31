@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 const targets = [
+  "count",
   "subtotal",
   "discount",
   "shipping",
@@ -42,6 +43,12 @@ export function locations(files) {
   function add(name, { start, end }, file = "cart.js") {
     slots[name] = { file, start, end, before: files[file].slice(start, end) };
   }
+  add(
+    "count",
+    body("summary")
+      .flatMap((n) => n.declarations ?? [])
+      .find((n) => n.id.name === "count").init.arguments[0].body,
+  );
   add("subtotal", result("calculateSubtotal").arguments[0].body);
   add("discount", result("calculateDiscount"));
   add("shipping", result("calculateShipping"));
@@ -74,6 +81,7 @@ export function locations(files) {
 }
 
 const allowed = {
+  count: ["n", "p.quantity"],
   subtotal: ["total", "item.price", "item.quantity"],
   discount: ["subtotal", "applied"],
   shipping: ["net", "threshold"],

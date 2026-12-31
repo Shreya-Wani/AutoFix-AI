@@ -34,6 +34,20 @@ Open [the cart](http://127.0.0.1:5173) and check [API health](http://127.0.0.1:4
 
 **Use synthetic data only.** Reports persist locally and are visible to anyone with access to this unauthenticated instance. Submitting a report can send its marked image, note, page and shop source to Codex. For a walkthrough without model calls, set `AUTOFIX_AGENT=off` before starting and skip CLI setup. Keep one server per checkout and a clean working tree. Successful repairs commit locally and never push automatically.
 
+### Phase 10.5 recheck
+
+The [new run summary](docs/evidence/phase10-5.json) separates five live Codex attempts from two recorded-response replays in disposable checkouts. The first contrast and quantity runs proposed the same edits as Phase 8 but the evaluation copy lacked the local Vitest executable. Both were blocked. After connecting the installed dependencies, replaying those responses through the browser produced two verified commits and reloads. The live vague report requested clarification. The incomplete shipping proposal was blocked and the corrected attempt reloaded at ₹1,990. The original video and timing table above still describe Phase 8.
+
+Run `npm run test:release` for both orders of the combined contrast and quantity fixture, a draft held across publication, rollback and the two shipping proposals. This uses saved responses and test doubles by default.
+
+## Repair scope and behavior
+
+- On Windows the backend looks for a native `codex.exe` or a standard global npm `codex.cmd` installation with its adjacent `node_modules/@openai/codex/bin/codex.js`. It launches the JavaScript entry through Node without a command shell. Restart the server after changing PATH.
+- Vague notes such as “This looks wrong” now go to Codex by default and consume one allowance. The server independently vetoes edits for recognized vague phrases. Set `AUTOFIX_REVIEW_VAGUE=0` for local clarification without an invocation.
+- The agent may propose up to three edits across eight targets. These are the unit count, subtotal, discount, shipping, net and total formulas and the checkout foreground and background colors. Other controls, layout, product data and server behavior are outside this repair policy.
+- Checkout contrast and cart logic are verified separately. A fix must clear its own category. Only unchanged failures from the other category may remain, and Recent reports identifies them. Two unrelated defects inside the same category can still block one another. A shipping fix that misses a rounding error is still rejected.
+- If a release arrives while you annotate or type, the editor keeps your draft open. The page reloads after a successful submission or cancellation. Manual refresh can still discard an unsent draft.
+
 ## Codex usage and cost controls
 
 The app allows **5 Codex launches per rolling hour and 10 per rolling 24 hours** by default. Both limits apply at once. A run at 14:20 leaves the hourly window at 15:20 and the daily window at 14:20 the next day. There is no midnight reset.
@@ -84,7 +98,7 @@ flowchart TD
   C --> D[Node worker and read-only Codex CLI]
   D --> E{Allowed structured edit?}
   E -->|Yes| F[Reproduce defect and build candidate]
-  F --> G{Cart tests and browser checks pass?}
+  F --> G{Target fixed without new failures?}
   E -->|No| H[Keep existing version and explain]
   G -->|No| H
   G -->|Yes| I[Local Git commit and publish verified build]

@@ -78,7 +78,13 @@ test("reject path injection, active code, hardcoding, ambiguous and unchanged ed
     validatePatch(broken, { ...plan, decision: "NEEDS_CLARIFICATION" }),
   );
 });
-test("unclear notes abstain before invoking tools", async () => {
+test("explicit local mode abstains before invoking tools", async (t) => {
+  const prior = process.env.AUTOFIX_REVIEW_VAGUE;
+  process.env.AUTOFIX_REVIEW_VAGUE = "0";
+  t.after(() => {
+    if (prior === undefined) delete process.env.AUTOFIX_REVIEW_VAGUE;
+    else process.env.AUTOFIX_REVIEW_VAGUE = prior;
+  });
   let called = false;
   const outcome = await repair(
     { ...job, description: "This looks wrong" },
@@ -136,9 +142,9 @@ test("source changes while agent runs invalidate proposal", async (t) => {
   assert.equal(outcome.agent.decision, "REJECTED");
   assert.match(outcome.message, /Source changed/);
 });
-test("optional live review cannot authorize an edit for a vague note", async (t) => {
+test("default live review cannot authorize an edit for a vague note", async (t) => {
   const previous = process.env.AUTOFIX_REVIEW_VAGUE;
-  process.env.AUTOFIX_REVIEW_VAGUE = "1";
+  delete process.env.AUTOFIX_REVIEW_VAGUE;
   t.after(() => {
     if (previous === undefined) delete process.env.AUTOFIX_REVIEW_VAGUE;
     else process.env.AUTOFIX_REVIEW_VAGUE = previous;
@@ -161,4 +167,18 @@ test("optional live review cannot authorize an edit for a vague note", async (t)
   assert.equal(out.agent.decision, "NEEDS_CLARIFICATION");
   assert.equal(out.agent.reviewDecision, "PROPOSE_FIX");
   assert.equal(out.patch, undefined);
+});
+
+test("count edits are confined to the reducer and require quantities", () => {
+  const input = {
+    ...files,
+    "cart.js": files["cart.js"].replace("n + p.quantity", "n + 1"),
+  };
+  const patch = (after) =>
+    validatePatch(input, {
+      ...plan,
+      edits: [{ target: "count", before: "n + 1", after }],
+    });
+  assert.deepEqual(patch("n + p.quantity").candidate, files);
+  assert.throws(() => patch("n + 2"));
 });

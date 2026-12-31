@@ -61,7 +61,7 @@ export async function bundle(repo, files) {
 }
 export async function regression(repo, artifact) {
   const dir = artifact.dir;
-  await mkdir(join(dir, "tests"));
+  await mkdir(join(dir, "tests"), { recursive: true });
   await copyFile(
     join(repo, "tests/cart.test.js"),
     join(dir, "tests/cart.test.js"),
@@ -69,11 +69,45 @@ export async function regression(repo, artifact) {
   const cli = fileURLToPath(
     new URL("../../node_modules/vitest/vitest.mjs", import.meta.url),
   );
-  await exec(process.execPath, [cli, "run", "tests/cart.test.js"], {
-    cwd: dir,
-    windowsHide: true,
-    timeout: 45000,
-  });
+  const output = join(dir, randomUUID() + ".json");
+  let failed = false;
+  try {
+    await exec(
+      process.execPath,
+      [
+        cli,
+        "run",
+        "tests/cart.test.js",
+        "--reporter=json",
+        "--outputFile=" + output,
+      ],
+      {
+        cwd: dir,
+        windowsHide: true,
+        timeout: 45000,
+      },
+    );
+  } catch (error) {
+    if (error.code !== 1 || error.killed) throw error;
+    failed = true;
+  }
+  const result = JSON.parse(await readFile(output, "utf8"));
+  const assertions = result.testResults.flatMap((s) => s.assertionResults);
+  const failures = assertions
+    .filter((a) => a.status === "failed")
+    .map((a) => a.fullName)
+    .sort();
+  if (
+    !assertions.length ||
+    assertions.some((a) => !["passed", "failed"].includes(a.status)) ||
+    result.numFailedTests !== failures.length ||
+    failed !== Boolean(failures.length) ||
+    result.success === failed ||
+    result.numRuntimeErrorTestSuites > 0 ||
+    result.unhandledErrors?.length
+  )
+    throw Error("Incomplete regression results");
+  return failures;
 }
 export function browserOptions() {
   return existsSync(
@@ -129,6 +163,7 @@ export async function measure(artifact) {
       .getByRole("button", { name: "Increase Wave Headphones" })
       .click();
     const multiple = await total();
+    const count = await page.locator("nav b").innerText();
     await page.getByLabel("Promo code").fill("SAVE10");
     await page.getByRole("button", { name: "Apply", exact: true }).click();
     const coupon = await total();
@@ -163,6 +198,7 @@ export async function measure(artifact) {
       ...scenarios,
       initial,
       multiple,
+      count,
       coupon,
       boundary,
       contrast: Math.round(contrast * 1000) / 1000,
@@ -184,6 +220,7 @@ export function failures(values) {
     single: "₹600",
   };
   const failed = Object.keys(expected).filter((k) => values[k] !== expected[k]);
+  if ("count" in values && values.count !== "4") failed.push("count");
   if (!(values.contrast >= 4.5)) failed.push("contrast");
   return failed;
 }

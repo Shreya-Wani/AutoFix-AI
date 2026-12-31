@@ -25,7 +25,7 @@ import { repair } from "../server/repair/pipeline.js";
 
 test(
   "reject regressions, publish an isolated fix, reload and undo via Git",
-  { timeout: 180000 },
+  { timeout: 300000 },
   async (t) => {
     const parent = resolve("runtime");
     await mkdir(parent, { recursive: true });
@@ -167,6 +167,11 @@ test(
         journal = record;
         await prepare(record);
       });
+    const draft = await browser.newPage();
+    await draft.goto(origin);
+    await draft.getByRole("button", { name: "Report a bug" }).click();
+    const note = draft.getByRole("textbox", { name: /What went wrong/ });
+    await note.fill("Keep this note");
     const fixed = await submit();
     console.log(fixed.agent.model, fixed.agent.durationMs);
     assert.equal(fixed.status, "Fixed");
@@ -175,6 +180,17 @@ test(
         document.querySelector('meta[name="autofix-build"]').content !== old,
       start,
     );
+    await draft.getByText(/Update ready/).waitFor();
+    assert.equal(await note.inputValue(), "Keep this note");
+    await Promise.all([
+      draft.waitForEvent("load"),
+      draft.getByRole("button", { name: "Cancel" }).click(),
+    ]);
+    assert.equal(
+      await draft.locator('meta[name="autofix-build"]').getAttribute("content"),
+      release.version,
+    );
+    await draft.close();
     await Report.updateOne(
       { _id: fixed.id },
       { $set: { status: "Working", pending: journal }, $unset: { commit: 1 } },
@@ -214,6 +230,84 @@ test(
       (await fetch(origin + "/api/fixes/undo", { method: "POST", headers }))
         .status,
       409,
+    );
+    // Replay real proposals against independent defects in both orders.
+    const noop = async () => {};
+    const evidence = async (name) =>
+      JSON.parse(
+        await readFile(
+          "docs/evidence/phase8/" + name + "/metrics.json",
+          "utf8",
+        ),
+      );
+    const css = join(root, "shop.css");
+    const cleanCss = await readFile(css, "utf8");
+    const visual = await evidence("visual");
+    const brokenCss = cleanCss.replace(
+      /(\.primary\s*\{[^}]*?color: )white;/,
+      "$1" + visual.report.patch.edits[0].before + ";",
+    );
+    assert.notEqual(brokenCss, cleanCss);
+    async function fixture(js, style) {
+      await writeFile(cart, js);
+      await writeFile(css, style);
+      await git("commit", "-am", "Plant independent defects");
+      const service = releases(repo);
+      await service.init(express());
+      return service;
+    }
+    async function replay(service, name) {
+      const { report } = await evidence(name);
+      const raw = {
+        decision: "PROPOSE_FIX",
+        rootCause: report.agent.rootCause,
+        explanation: report.agent.explanation,
+        edits: report.patch.edits.map(({ target, before, after }) => ({
+          target,
+          before,
+          after,
+        })),
+      };
+      const candidate = await repair(
+        {
+          ...report,
+          screenshot: await readFile(
+            "docs/evidence/phase8/" + name + "/marked.png",
+          ),
+        },
+        noop,
+        {
+          root,
+          agent: async () => ({ model: "replay", raw }),
+        },
+      );
+      assert.ok(candidate.patch, candidate.message);
+      return service.apply({ id: randomUUID() }, candidate, noop, noop);
+    }
+    for (const order of [
+      ["visual", "quantity"],
+      ["quantity", "visual"],
+    ]) {
+      const service = await fixture(bad, brokenCss);
+      const first = await replay(service, order[0]);
+      assert.ok(first.verification.remaining.length);
+      assert.equal(
+        first.verification.remaining.includes("contrast"),
+        order[0] === "quantity",
+      );
+      const second = await replay(service, order[1]);
+      assert.deepEqual(second.verification.remaining, []);
+      assert.deepEqual(second.verification.remainingTests, []);
+    }
+    const shipping = await evidence("shipping-2");
+    let broken = good;
+    for (const edit of shipping.report.patch.edits)
+      broken = broken.replace(edit.after, edit.before);
+    const service = await fixture(broken, cleanCss);
+    await assert.rejects(replay(service, "shipping"), /regression suite/);
+    assert.deepEqual(
+      (await replay(service, "shipping-2")).verification.remaining,
+      [],
     );
   },
 );

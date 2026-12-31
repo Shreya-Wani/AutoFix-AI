@@ -117,6 +117,15 @@ export async function inspect(job, progress) {
   return repair(job, progress);
 }
 const leaseMs = 15000;
+function outstanding(checks) {
+  const labels = [
+    ...(checks?.remaining ?? []),
+    ...(checks?.remainingTests ?? []),
+  ];
+  return labels.length
+    ? " Still failing independently — " + labels.join(", ") + "."
+    : "";
+}
 export async function runOne(publish, processJob = inspect, release) {
   const expired = { status: "Working", leaseUntil: { $lte: new Date() } };
   const abandoned = await Report.findOne(expired).select("attempts owner");
@@ -197,7 +206,9 @@ export async function runOne(publish, processJob = inspect, release) {
             },
           );
           ({ commit, verification } = saved);
-          reason = "Verified in the browser and published.";
+          reason =
+            "Verified in the browser and published." +
+            outstanding(verification);
         } catch (error) {
           reason = failureMessage(error);
         }
@@ -259,7 +270,8 @@ export async function recoverReleases(release) {
     const message =
       "Recovered published " +
       (record.undo ? "undo" : "repair") +
-      " after restart.";
+      " after restart." +
+      (record.undo ? "" : outstanding(record.verification));
     await Report.updateOne(
       { _id: report.id },
       {

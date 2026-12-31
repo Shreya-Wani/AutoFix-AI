@@ -107,8 +107,17 @@ export function releases(repo = repository) {
     );
     const artifact = await bundle(repo, candidate);
     try {
+      let remainingTests;
       try {
-        await regression(repo, artifact);
+        remainingTests = await regression(repo, artifact);
+        // Only CSS-only changes can retain existing cart failures.
+        if (
+          remainingTests.length &&
+          (pricing ||
+            files["cart.js"] !== candidate["cart.js"] ||
+            !isDeepStrictEqual(remainingTests, await regression(repo, active)))
+        )
+          throw Error("Unresolved cart failure");
       } catch {
         throw new ReleaseError(
           "Candidate failed the cart regression suite. No changes applied.",
@@ -118,17 +127,25 @@ export function releases(repo = repository) {
         "Checking totals, discounts, shipping and checkout contrast in the candidate browser.",
       );
       const after = await measure(artifact);
+      const remaining = failures(after);
       requireCheck(
-        !failures(after).length,
+        remaining.every(
+          (key) =>
+            failed.includes(key) &&
+            before[key] === after[key] &&
+            (key === "contrast" ? !visual : !pricing),
+        ),
         "Candidate failed browser verification. No changes applied.",
       );
       const verification = {
         before,
         after,
         failed,
-        regressions: "passed",
+        remaining,
+        remainingTests,
+        regressions: remainingTests.length ? "unchanged failures" : "passed",
         build: "passed",
-        browser: "passed",
+        browser: remaining.length ? "unchanged failures" : "passed",
       };
       await progress("Verification passed. Saving the repair commit.");
       await clean(base);
@@ -202,6 +219,7 @@ export function releases(repo = repository) {
     const artifact = await bundle(repo, previous);
     try {
       const restored = await measure(artifact);
+      if (!("count" in report.verification.before)) delete restored.count;
       requireCheck(
         isDeepStrictEqual(restored, report.verification.before),
         "Previous build does not match the recorded baseline.",
